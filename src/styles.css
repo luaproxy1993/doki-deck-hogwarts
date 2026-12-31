@@ -2044,3 +2044,263 @@ button {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+
+/* ==========================================================================
+   HADES II-INSPIRED HEAVY-MOTION ANIMATED TITLE COVER (SECOND-0 HOOK)
+   ========================================================================== */
+
+.title-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: #060708;
+  transition: opacity 0.62s ease, transform 0.62s ease, filter 0.62s ease;
+}
+
+.title-cover--leaving {
+  opacity: 0;
+  transform: scale(1.04);
+  filter: brightness(1.35) saturate(1.2);
+  pointer-events: none;
+}
+
+.title-cover__media {
+  position: absolute;
+  inset: -12px;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.title-cover__poster,
+.title-cover__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.title-cover__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(8, 12, 14, 0) 0%, rgba(6, 7, 9, 0.34) 64%, rgba(5, 5, 7, 0.82) 100%),
+    linear-gradient(180deg, rgba(5, 7, 9, 0.32) 0%, rgba(5, 7, 9, 0) 28%, rgba(5, 6, 8, 0.35) 60%, rgba(5, 5, 7, 0.94) 94%);
+  pointer-events: none;
+}
+
+.title-cover__vfx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cover-audio-btn {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(218, 178, 104, 0.28);
+  background: rgba(10, 9, 8, 0.42);
+  color: rgba(235, 208, 150, 0.85);
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.cover-audio-btn:hover {
+  border-color: rgba(235, 208, 150, 0.72);
+  background: rgba(18, 15, 11, 0.7);
+}
+
+.title-cover__content {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  padding: 24px 20px calc(env(safe-area-inset-bottom) + 46px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: center;
+}
+
+.cover-arcane-ring {
+  position: absolute;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  width: min(86vw, 340px);
+  height: min(86vw, 340px);
+  pointer-events: none;
+  opacity: 0.78;
+}
+
+.cover-arcane-ring__outer {
+  transform-origin: 180px 180px;
+  animation: arcaneSpinCw 64s linear infinite;
+}
+
+.cover-arcane-ring__inner {
+  transform-origin: 180px 180px;
+  animation: arcaneSpinCcw 48s linear infinite;
+}
+
+@keyframes arcaneSpinCw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes arcaneSpinCcw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+.cover-lockup {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 22px;
+  animation: coverReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes coverReveal {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cover-eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  color: rgba(154, 232, 202, 0.86);
+  text-shadow: 0 2px 14px rgba(42, 184, 140, 0.55);
+  margin-bottom: 8px;
+}
+
+.cover-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.15rem, 8.8vw, 3.35rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.15;
+  background: linear-gradient(180deg, #fff8e6 0%, #ebd096 48%, #b9893d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 26px rgba(212, 173, 104, 0.32));
+}
+
+.cover-divider {
+  margin: 14px auto 0;
+  width: min(74vw, 290px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cover-divider__line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(235, 208, 150, 0.72), transparent);
+}
+
+.cover-divider__diamond {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: #ebd096;
+  box-shadow: 0 0 12px rgba(235, 208, 150, 0.9), 0 0 20px rgba(72, 214, 168, 0.65);
+}
+
+/* Borderless Hades II Floating Menu */
+.cover-menu {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: coverReveal 1.1s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cover-menu-item {
+  border: none;
+  background: transparent;
+  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #f6ebd5;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95), 0 0 22px rgba(212, 173, 104, 0.36);
+  transition: transform 0.2s ease, color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.cover-menu-item--primary {
+  font-size: 1.1rem;
+  color: #fff5de;
+}
+
+.cover-menu-item--secondary {
+  font-size: 0.92rem;
+  color: rgba(226, 213, 186, 0.8);
+}
+
+.cover-menu-item__sigil {
+  color: var(--brass-bright);
+  font-size: 0.86rem;
+  opacity: 0.78;
+  transition: transform 0.22s ease, opacity 0.22s ease, text-shadow 0.22s ease;
+}
+
+.cover-menu-item:hover,
+.cover-menu-item:focus-visible {
+  outline: none;
+  color: #fff9ec;
+  transform: scale(1.035);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95), 0 0 24px rgba(235, 208, 150, 0.82), 0 0 38px rgba(72, 214, 168, 0.45);
+}
+
+.cover-menu-item:hover .cover-menu-item__sigil {
+  opacity: 1;
+  transform: scale(1.22);
+  text-shadow: 0 0 14px rgba(235, 208, 150, 0.95);
+}
+
+.cover-menu-item:active {
+  transform: scale(0.98);
+}
+
+@media (min-width: 900px) {
+  .title-cover__poster,
+  .title-cover__video {
+    object-position: center 26%;
+  }
+
+  .title-cover__content {
+    padding-bottom: 54px;
+  }
+
+  .cover-arcane-ring {
+    bottom: 42px;
+    width: 390px;
+    height: 390px;
+  }
+}
