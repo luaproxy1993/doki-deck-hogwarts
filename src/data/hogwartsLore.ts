@@ -16,6 +16,7 @@ export interface HouseDef {
   commonRoom: string;
   commonRoomDesc: string;
   dormBg: string;
+  dormLoop: string;
   statBonus: Partial<Record<StatKey, number>>;
   sortingLine: string;
 }
@@ -34,6 +35,7 @@ export const HOUSES: Record<HouseId, HouseDef> = {
     commonRoom: '格兰芬多塔楼公共休息室',
     commonRoomDesc: '胖夫人肖像后的圆塔暖室，壁炉噼啪作响，深红绒布扶手椅里总堆着没写完的变形术羊皮纸。',
     dormBg: '/assets/bg_scene_1.webp',
+    dormLoop: '/assets/loop_great_hall.mp4',
     statBonus: { dada: 5, transfiguration: 3 },
     sortingLine: '「骨子里有股不怕事的劲头，心里还藏着没熄的火——那就去格兰芬多吧！」',
   },
@@ -50,6 +52,7 @@ export const HOUSES: Record<HouseId, HouseDef> = {
     commonRoom: '黑湖湖底地窖休息室',
     commonRoomDesc: '石拱窗外是幽绿晃动的黑湖水影，银绿挂毯在壁炉冷光里泛着暗纹，说话声都自觉压低三分。',
     dormBg: '/assets/bg_scene_3.webp',
+    dormLoop: '/assets/loop_dungeons.mp4',
     statBonus: { potions: 5, reputation: 3 },
     sortingLine: '「懂得留一手，也知道自己想要什么。你会在这里找到同类——斯莱特林！」',
   },
@@ -66,6 +69,7 @@ export const HOUSES: Record<HouseId, HouseDef> = {
     commonRoom: '拉文克劳青铜鹰塔楼',
     commonRoomDesc: '高耸拱窗把苏格兰高地的夜风和星光一起放进来，深蓝地毯与青铜星仪安静地转着。',
     dormBg: '/assets/bg_scene_4.webp',
+    dormLoop: '/assets/loop_library.mp4',
     statBonus: { charms: 5, transfiguration: 3 },
     sortingLine: '「脑子转得真快，连帽檐里的旧思绪都被你顺藤摸瓜看穿了——拉文克劳！」',
   },
@@ -82,6 +86,7 @@ export const HOUSES: Record<HouseId, HouseDef> = {
     commonRoom: '厨房旁圆木暖室',
     commonRoomDesc: '低矮圆窗正对草坪，铜盆里垂着常春藤与迷迭香，空气里永远飘着刚出炉的黄油烤饼香。',
     dormBg: '/assets/bg_scene_7.webp',
+    dormLoop: '/assets/loop_hufflepuff_dorm.mp4',
     statBonus: { herbology: 5, potions: 3 },
     sortingLine: '「不急不躁，手里有耐心，心里有分寸——赫奇帕奇正需要你这样的人！」',
   },
@@ -276,6 +281,7 @@ export const LOCATIONS: Record<string, LocationDef> = {
     name: '变形术教室',
     shortName: '变形教室',
     bg: '/assets/bg_scene_2.webp',
+    loop: '/assets/loop_transfiguration.mp4',
     atmosphere: '石砌高窗 · 黄铜星盘',
     cardId: 'narrative',
     mapX: 30,
@@ -287,6 +293,7 @@ export const LOCATIONS: Record<string, LocationDef> = {
     name: '霍格莫德村',
     shortName: '霍格莫德',
     bg: '/assets/bg_scene_12.webp',
+    loop: '/assets/loop_hogsmeade_scene.mp4',
     atmosphere: '暖窗冷雾 · 鹅卵石道',
     cardId: 'narrative',
     mapX: 82,
@@ -298,6 +305,7 @@ export const LOCATIONS: Record<string, LocationDef> = {
     name: '天文塔',
     shortName: '天文塔',
     bg: '/assets/bg_scene_8.webp',
+    loop: '/assets/loop_astronomy.mp4',
     atmosphere: '高地夜风 · 黄铜望远镜',
     cardId: 'narrative',
     mapX: 54,
@@ -321,6 +329,7 @@ export const LOCATIONS: Record<string, LocationDef> = {
     name: '黑魔法防御术教室',
     shortName: '决斗场',
     bg: '/assets/bg_scene_6.webp',
+    loop: '/assets/loop_dada.mp4',
     atmosphere: '铁环吊灯 · 雷雨冷光',
     cardId: 'duel',
     mapX: 70,
@@ -332,6 +341,7 @@ export const LOCATIONS: Record<string, LocationDef> = {
     name: '学院宿舍',
     shortName: '学院宿舍',
     bg: '/assets/bg_scene_5.webp',
+    loop: '/assets/loop_dormitory.mp4',
     atmosphere: '壁炉暖光 · 活点地图',
     cardId: 'dorm',
     mapX: 38,
@@ -343,6 +353,7 @@ export const LOCATIONS: Record<string, LocationDef> = {
     name: '禁林边缘',
     shortName: '禁林边缘',
     bg: '/assets/bg_scene_10.webp',
+    loop: '/assets/loop_forest_puzzle.mp4',
     atmosphere: '苔藓橡树 · 提灯冷雾',
     cardId: 'forest',
     mapX: 16,

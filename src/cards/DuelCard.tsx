@@ -506,6 +506,7 @@ export const DuelCard: React.FC = () => {
     <div className="card-screen">
       <div className="stage-bg">
         <img src="/assets/bg_scene_6.webp" alt="黑魔法防御术教室" className="stage-bg__img" />
+        <video src="/assets/loop_dada.mp4" poster="/assets/bg_scene_6.webp" className="stage-bg__video" autoPlay muted loop playsInline />
         <div className="stage-bg__vignette" />
       </div>
 

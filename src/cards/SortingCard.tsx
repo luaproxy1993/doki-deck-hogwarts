@@ -90,6 +90,15 @@ export const SortingCard: React.FC = () => {
         {isHomePhase ? (
           <>
             <img src="/assets/bg_home_desk.webp" alt="雨夜家中书桌" className="stage-bg__img stage-bg__img--desk" />
+            <video
+              src="/assets/bg_home_desk_loop.mp4"
+              poster="/assets/bg_home_desk.webp"
+              className="stage-bg__video"
+              autoPlay
+              muted
+              loop
+              playsInline
+            />
             <div className="rain-overlay" aria-hidden="true" />
             <div className="stage-bg__vignette stage-bg__vignette--warm" />
           </>

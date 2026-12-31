@@ -50,6 +50,7 @@ export const DormMapCard: React.FC = () => {
     <div className="card-screen">
       <div className="stage-bg">
         <img src={house.dormBg} alt={house.commonRoom} className="stage-bg__img" />
+        <video key={house.dormLoop} src={house.dormLoop} poster={house.dormBg} className="stage-bg__video" autoPlay muted loop playsInline />
         <div className="stage-bg__vignette" />
       </div>
 

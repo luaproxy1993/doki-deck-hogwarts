@@ -113,6 +113,7 @@ export const ForestPuzzleCard: React.FC = () => {
     <div className="card-screen">
       <div className="stage-bg">
         <img src="/assets/bg_scene_10.webp" alt="禁林边缘" className="stage-bg__img" />
+        <video src="/assets/loop_forest_puzzle.mp4" poster="/assets/bg_scene_10.webp" className="stage-bg__video" autoPlay muted loop playsInline />
         <div className="stage-bg__vignette" />
       </div>
 
