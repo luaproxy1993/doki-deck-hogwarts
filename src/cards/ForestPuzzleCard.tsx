@@ -117,7 +117,7 @@ export const ForestPuzzleCard: React.FC = () => {
       </div>
 
       <div className="card-content forest-layout">
-        <div className="forest-left">
+        <div className="forest-left vellum-mini-npc">
           <NpcStage npc={NPCS.hagrid} />
           <div className="npc-caption">
             <strong>{NPCS.hagrid.name}</strong>
@@ -130,7 +130,7 @@ export const ForestPuzzleCard: React.FC = () => {
           </div>
         </div>
 
-        <div className="forest-right glass-panel">
+        <div className="forest-right vellum-panel">
           <div className="panel-head">
             <div>
               <h2>禁林秘境 & 古代机关盒</h2>

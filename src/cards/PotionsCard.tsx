@@ -133,29 +133,28 @@ export const PotionsCard: React.FC = () => {
         <div className="stage-bg__vignette" />
       </div>
 
+      <div className="stage-portrait-anchor stage-portrait-anchor--sub">
+        <NpcStage npc={NPCS.snape} />
+      </div>
+
       <div className="card-content potions-layout">
-        <div className="potions-left">
-          <NpcStage npc={NPCS.snape} />
-          <div className="npc-caption">
-            <strong>{NPCS.snape.name}</strong>
-            <span>魔药指导 · 好感 {ledger.npcs.snape.affection}</span>
-            <p className="npc-caption__quote">
-              {phase === 'select' && '「挑好配方就麻利点。材料不够的话，自己去禁林找海格采，别指望我替你垫付。」'}
-              {phase === 'ingredients' && '「按配方把材料依次投入坩埚。手别抖，白鲜和月长石顺序错了照样废锅。」'}
-              {phase === 'brewing' && (inGreenZone ? '「温度刚好，立刻按提示方向搅拌！」' : '「看火候！温度偏出绿色区间药性就要散了！」')}
+        <div className="potions-right vellum-panel">
+          <div className="sub-speaker-strip">
+            <span className="sheet-speaker-tag">{NPCS.snape.name} · 好感 {ledger.npcs.snape.affection}</span>
+            <p className="sub-speaker-quote">
+              {phase === 'select' && '「挑好配方就麻利点，材料不够去禁林找海格采。」'}
+              {phase === 'ingredients' && '「按顺序把草药投入坩埚，手别抖。」'}
+              {phase === 'brewing' && (inGreenZone ? '「火候刚好，立刻搅拌！」' : '「看火候！别偏出绿色温区！」')}
               {phase === 'result' && resultInfo?.snapeLine}
             </p>
           </div>
-        </div>
-
-        <div className="potions-right glass-panel">
           <div className="panel-head">
             <div>
               <h2>地下魔药坩埚</h2>
-              <span className="muted">成品直接进入共享魔药腰带，可在「决斗场」与「城堡叙事」中使用</span>
+              <span className="muted-gold">成品自动进入决斗场共享腰带</span>
             </div>
             <button className="ghost-btn" onClick={() => setActiveCard('forest')}>
-              🌲 缺草药？去禁林采药
+              🌲 去禁林采药
             </button>
           </div>
 

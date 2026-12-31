@@ -8,10 +8,6 @@ interface NpcStageProps {
   compact?: boolean;
 }
 
-/**
- * Renders an illustrated Hogwarts NPC using the WebGL SBS packed-alpha idle loop,
- * seamlessly falling back to the illustrated bust image until video frames decode.
- */
 export const NpcStage: React.FC<NpcStageProps> = ({ npc, className = '', compact = false }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -33,12 +29,25 @@ export const NpcStage: React.FC<NpcStageProps> = ({ npc, className = '', compact
 
     let rafId = 0;
     let alive = true;
+    let lost = false;
+
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      lost = true;
+      setVideoReady(false);
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
 
     const tick = () => {
-      if (!alive) return;
+      if (!alive || lost) return;
       if (video.readyState >= 2 && video.videoWidth > 0 && renderer) {
-        const ok = renderer.draw(video);
-        if (ok) setVideoReady(true);
+        try {
+          const ok = renderer.draw(video);
+          if (ok && !lost) setVideoReady(true);
+        } catch {
+          lost = true;
+          setVideoReady(false);
+        }
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -51,6 +60,7 @@ export const NpcStage: React.FC<NpcStageProps> = ({ npc, className = '', compact
     return () => {
       alive = false;
       cancelAnimationFrame(rafId);
+      canvas.removeEventListener('webglcontextlost', onLost);
       renderer?.dispose();
     };
   }, [npc.idleLoop]);
@@ -69,6 +79,7 @@ export const NpcStage: React.FC<NpcStageProps> = ({ npc, className = '', compact
         muted
         loop
         playsInline
+        preload="auto"
         crossOrigin="anonymous"
       />
       <canvas

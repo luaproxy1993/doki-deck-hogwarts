@@ -53,11 +53,11 @@ export const DormMapCard: React.FC = () => {
         <div className="stage-bg__vignette" />
       </div>
 
-      <div className="card-content dorm-layout glass-panel">
+      <div className="card-content dorm-layout vellum-panel">
         <div className="panel-head">
           <div>
             <h2>{house.commonRoom} & 活点地图</h2>
-            <span className="muted">实体守恒：五位角色此刻各自只身处城堡一处，点击地图脚印即可直达对应卡牌</span>
+            <span className="muted-gold">点击活点地图上的角色脚印即可直达</span>
           </div>
           <div className="tier-tabs">
             <button className={`loc-chip ${tab === 'map' ? 'loc-chip--active' : ''}`} onClick={() => setTab('map')}>
@@ -95,7 +95,7 @@ export const DormMapCard: React.FC = () => {
                     key={npcId}
                     className="map-npc-pin"
                     style={{
-                      left: `${Math.min(88, Math.max(12, loc.mapX + (idx % 2 === 0 ? -4 : 4)))}%`,
+                      left: `${Math.min(78, Math.max(22, loc.mapX + (idx % 2 === 0 ? -4 : 4)))}%`,
                       top: `${Math.min(86, Math.max(16, loc.mapY + (idx % 2 === 0 ? 5 : -5)))}%`,
                     }}
                     onClick={() => handleTeleportToNpc(npcId)}
@@ -139,15 +139,15 @@ export const DormMapCard: React.FC = () => {
               <h3>宿舍互动设施</h3>
               <p className="npc-speech-banner">{petMood}</p>
               <button className="action-btn" onClick={handleRestFireplace}>
-                <span>🔥 在学院壁炉旁歇息（推进时段 / 刷新禁林采药与 NPC 动向）</span>
+                <span>🔥 壁炉歇息（推进时段 · 刷新动向）</span>
                 <span className="action-btn__tag">时间流转</span>
               </button>
               <button className="action-btn" onClick={handleStudyDesk}>
-                <span>📖 书桌夜读研习（消耗 10 加隆）</span>
+                <span>📖 书桌夜读研习（10G）</span>
                 <span className="action-btn__tag">魔咒+3 · 变形+2 · 魔药+2</span>
               </button>
               <button className="action-btn" onClick={handlePetCompanion}>
-                <span>🦉 抚摸陪伴宠物猫头鹰</span>
+                <span>🦉 抚摸宠物猫头鹰</span>
                 <span className="action-btn__tag">声望+1 · 草药+1</span>
               </button>
             </div>

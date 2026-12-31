@@ -5,6 +5,7 @@ import {
   HOUSES,
   HouseId,
   INGREDIENTS,
+  LOCATIONS,
   NPCS,
   NpcId,
   POTION_RECIPES,
@@ -15,15 +16,26 @@ import {
 import { deckAudio } from '../deck/audio';
 
 const DECK_TABS: { id: CardId; label: string; short: string; icon: string }[] = [
-  { id: 'narrative', label: '城堡叙事', short: '叙事', icon: '🏰' },
-  { id: 'potions', label: '魔药坩埚', short: '魔药', icon: '⚗️' },
+  { id: 'narrative', label: '城堡叙事', short: '城堡', icon: '🏰' },
+  { id: 'potions', label: '魔药地窖', short: '魔药', icon: '⚗️' },
   { id: 'duel', label: '决斗场', short: '决斗', icon: '⚡' },
-  { id: 'dorm', label: '宿舍与活点地图', short: '地图', icon: '🗺️' },
-  { id: 'forest', label: '禁林与机关盒', short: '禁林', icon: '🌲' },
+  { id: 'dorm', label: '活点地图', short: '地图', icon: '🗺️' },
+  { id: 'forest', label: '禁林秘境', short: '禁林', icon: '🌲' },
 ];
 
+const NARRATIVE_LOC_IDS = ['great_hall', 'library', 'transfiguration', 'hogsmeade', 'astronomy'];
+
 export const DeckHud: React.FC = () => {
-  const { ledger, setActiveCard, resetGame } = useLedger();
+  const {
+    ledger,
+    aiMode,
+    setAiMode,
+    locationDrawerOpen,
+    setLocationDrawerOpen,
+    setActiveCard,
+    resetGame,
+  } = useLedger();
+
   const [bgmOn, setBgmOn] = useState(() => deckAudio.isBgmPlaying());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [hourglassOpen, setHourglassOpen] = useState(false);
@@ -31,18 +43,39 @@ export const DeckHud: React.FC = () => {
   const house = HOUSES[ledger.player.houseId];
   const unreadLetters = ledger.owlLetters.filter((l) => !l.read).length;
 
+  const currentLoc = LOCATIONS[ledger.activeNarrativeLocation] || LOCATIONS.great_hall;
+  const activeCardTitle =
+    ledger.activeCard === 'narrative'
+      ? currentLoc.shortName
+      : ledger.activeCard === 'potions'
+        ? '魔药地窖'
+        : ledger.activeCard === 'duel'
+          ? '决斗场'
+          : ledger.activeCard === 'dorm'
+            ? '活点地图'
+            : '禁林边缘';
+
   const handleToggleBgm = () => {
     const next = deckAudio.toggleBgm();
     setBgmOn(next);
   };
 
   const handleSwitchCard = (id: CardId) => {
+    setLocationDrawerOpen(false);
+    setHourglassOpen(false);
     deckAudio.playChime(id === 'duel' ? 520 : id === 'potions' ? 440 : 620);
     setActiveCard(id);
   };
 
+  const handleSelectNarrativeLoc = (locId: string) => {
+    deckAudio.playChime(560);
+    setActiveCard('narrative', locId);
+    setLocationDrawerOpen(false);
+  };
+
   const handleReset = () => {
-    if (window.confirm('要重新办理霍格沃茨转学手续并重置本局进度吗？')) {
+    if (window.confirm('要重新回到雨夜书桌、拆开霍格沃茨录取信并重开本局吗？')) {
+      setDrawerOpen(false);
       resetGame();
     }
   };
@@ -54,49 +87,58 @@ export const DeckHud: React.FC = () => {
     <>
       <header className="deck-hud" style={{ ['--house-accent' as string]: house.accent }}>
         <div className="deck-hud__left">
-          <span className="house-crest" style={{ borderColor: house.accent, background: house.accentBg }}>
+          <button
+            className="house-crest-btn"
+            style={{ borderColor: house.accent, background: house.accentBg }}
+            onClick={() => setDrawerOpen(true)}
+            title={`${ledger.player.name} · ${house.name}`}
+            aria-label="打开巫师账本"
+          >
             {house.id === 'gryffindor' ? '🦁' : house.id === 'slytherin' ? '🐍' : house.id === 'ravenclaw' ? '🦅' : '🦡'}
-          </span>
-          <div className="deck-hud__identity">
-            <div className="deck-hud__name-row">
-              <strong>{ledger.player.name}</strong>
-              <span className="house-pill" style={{ background: house.accentSoft, color: house.accent, borderColor: house.accent }}>
-                {house.name}
-              </span>
-            </div>
-            <div className="deck-hud__cal">{formatCalendar(ledger.calendar)}</div>
-          </div>
+          </button>
+
+          <button
+            className="hud-loc-pill"
+            onClick={() => {
+              setHourglassOpen(false);
+              setLocationDrawerOpen(!locationDrawerOpen);
+            }}
+            title="切换城堡地点"
+          >
+            <span className="hud-loc-pill__name">{activeCardTitle}</span>
+            <span className="hud-loc-pill__caret">▾</span>
+          </button>
         </div>
 
         <div className="deck-hud__right">
           <button
-            className="hud-pill hud-pill--btn"
-            onClick={() => setHourglassOpen((v) => !v)}
-            title="查看四学院沙漏积分"
+            className="hud-metric-pill"
+            onClick={() => {
+              setLocationDrawerOpen(false);
+              setHourglassOpen((v) => !v);
+            }}
+            title="查看四学院杯沙漏"
           >
-            <span>⏳</span>
-            <span>{ledger.housePoints[ledger.player.houseId]} 分</span>
+            <span className="hud-metric-pill__icon">⏳</span>
+            <span>{ledger.housePoints[ledger.player.houseId]}</span>
           </button>
-          <div className="hud-pill" title="金加隆">
-            <span>🪙</span>
+
+          <div className="hud-metric-pill" title="金加隆">
+            <span className="hud-metric-pill__icon">🪙</span>
             <span>{ledger.galleons}G</span>
           </div>
+
           <button
-            className="hud-icon-btn"
-            onClick={() => setDrawerOpen(true)}
-            title="查看共享账本与物品"
+            className="hud-ledger-btn"
+            onClick={() => {
+              setHourglassOpen(false);
+              setLocationDrawerOpen(false);
+              setDrawerOpen(true);
+            }}
+            title="账本与设置"
+            aria-label="打开账本与设置"
           >
-            📜 <span className="hide-sm">账本</span>
-          </button>
-          <button
-            className={`hud-icon-btn ${bgmOn ? 'hud-icon-btn--active' : ''}`}
-            onClick={handleToggleBgm}
-            title="切换城堡背景音乐（跨卡不断音）"
-          >
-            {bgmOn ? '🔊' : '🔇'}
-          </button>
-          <button className="hud-icon-btn" onClick={handleReset} title="重新分院">
-            ↺
+            📜
           </button>
         </div>
 
@@ -115,6 +157,56 @@ export const DeckHud: React.FC = () => {
         )}
       </header>
 
+      {/* Castle Location Slide-Over Drawer (replaces bloated 2-row location pills!) */}
+      {locationDrawerOpen && (
+        <div className="sheet-backdrop" onClick={() => setLocationDrawerOpen(false)}>
+          <div className="loc-sheet vellum-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <div>
+                <h3>前往城堡地点</h3>
+                <p className="muted-gold">{formatCalendar(ledger.calendar)}</p>
+              </div>
+              <button className="brass-close-btn" onClick={() => setLocationDrawerOpen(false)}>✕</button>
+            </div>
+
+            <div className="loc-drawer-list">
+              {NARRATIVE_LOC_IDS.map((locId) => {
+                const loc = LOCATIONS[locId];
+                const npcsHere = (Object.keys(NPCS) as NpcId[]).filter(
+                  (id) => ledger.npcs[id].cardId === 'narrative' && ledger.npcs[id].locationId === locId
+                );
+                const isCurrent = ledger.activeCard === 'narrative' && ledger.activeNarrativeLocation === locId;
+                return (
+                  <button
+                    key={locId}
+                    className={`loc-drawer-item ${isCurrent ? 'loc-drawer-item--active' : ''}`}
+                    onClick={() => handleSelectNarrativeLoc(locId)}
+                  >
+                    <div className="loc-drawer-item__main">
+                      <strong>{loc.name}</strong>
+                      <span>{loc.atmosphere}</span>
+                    </div>
+                    {npcsHere.length > 0 && (
+                      <span className="loc-drawer-item__badge">
+                        {npcsHere.map((id) => NPCS[id].name.split('·')[0]).join(' · ')}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              className="brass-outline-btn loc-drawer-map-btn"
+              onClick={() => handleSwitchCard('dorm')}
+            >
+              🗺️ 打开活点地图查看全员行踪 →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Sleek Bottom 5-Card Deck Dock */}
       <nav className="deck-dock" aria-label="DokiDeck 卡牌切换栏">
         {DECK_TABS.map((tab) => {
           const active = ledger.activeCard === tab.id;
@@ -124,35 +216,67 @@ export const DeckHud: React.FC = () => {
               key={tab.id}
               data-card-tab={tab.id}
               className={`deck-dock__btn ${active ? 'deck-dock__btn--active' : ''}`}
-              style={active ? { borderColor: house.accent, boxShadow: `0 0 18px ${house.accentSoft}` } : undefined}
+              style={active ? { ['--tab-accent' as string]: house.accent } : undefined}
               onClick={() => handleSwitchCard(tab.id)}
             >
               <span className="deck-dock__icon">{tab.icon}</span>
-              <span className="deck-dock__label">{tab.label}</span>
               <span className="deck-dock__short">{tab.short}</span>
               {tab.id === 'dorm' && unreadLetters > 0 && (
                 <span className="deck-badge deck-badge--alert">{unreadLetters}</span>
               )}
               {npcsHere > 0 && tab.id !== 'dorm' && (
-                <span className="deck-badge" title={`当前有 ${npcsHere} 位角色在此处`}>
-                  {npcsHere}
-                </span>
+                <span className="deck-badge">{npcsHere}</span>
               )}
             </button>
           );
         })}
       </nav>
 
+      {/* Unified Ledger & Settings Drawer (houses AI toggle, BGM toggle, Reset & full inventory) */}
       {drawerOpen && (
-        <div className="ledger-backdrop" onClick={() => setDrawerOpen(false)}>
-          <aside className="ledger-drawer" onClick={(e) => e.stopPropagation()}>
-            <div className="ledger-drawer__head">
+        <div className="sheet-backdrop" onClick={() => setDrawerOpen(false)}>
+          <aside className="ledger-drawer vellum-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
               <div>
-                <h3>DokiDeck 共享账本</h3>
-                <p className="muted">跨五张机制卡牌实时同步</p>
+                <h3>{ledger.player.name} · {house.name}</h3>
+                <p className="muted-gold">{formatCalendar(ledger.calendar)}</p>
               </div>
-              <button className="hud-icon-btn" onClick={() => setDrawerOpen(false)}>✕</button>
+              <button className="brass-close-btn" onClick={() => setDrawerOpen(false)}>✕</button>
             </div>
+
+            <section className="ledger-section ledger-controls">
+              <div className="setting-row">
+                <div>
+                  <strong>AI 实时叙事对话</strong>
+                  <span>开启后自由输入由大模型实时续写</span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={aiMode}
+                  className={`brass-switch ${aiMode ? 'brass-switch--on' : ''}`}
+                  onClick={() => setAiMode(!aiMode)}
+                >
+                  <span className="brass-switch__thumb" />
+                </button>
+              </div>
+
+              <div className="setting-row">
+                <div>
+                  <strong>城堡背景音乐</strong>
+                  <span>切换五张卡牌时保持音乐不断线</span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={bgmOn}
+                  className={`brass-switch ${bgmOn ? 'brass-switch--on' : ''}`}
+                  onClick={handleToggleBgm}
+                >
+                  <span className="brass-switch__thumb" />
+                </button>
+              </div>
+            </section>
 
             <section className="ledger-section">
               <h4>巫师能力</h4>
@@ -167,7 +291,7 @@ export const DeckHud: React.FC = () => {
             </section>
 
             <section className="ledger-section">
-              <h4>魔药腰带（决斗场 & 叙事可用）</h4>
+              <h4>魔药腰带</h4>
               <div className="pill-wrap">
                 {POTION_RECIPES.map((r) => {
                   const qty = ledger.inventory.potions[r.id] || 0;
@@ -192,7 +316,7 @@ export const DeckHud: React.FC = () => {
             </section>
 
             <section className="ledger-section">
-              <h4>已掌握咒语与古代遗物</h4>
+              <h4>咒语与遗物</h4>
               <div className="pill-wrap">
                 {ledger.inventory.spells.map((sid) => (
                   <span key={sid} className="inv-pill inv-pill--lit">
@@ -208,12 +332,12 @@ export const DeckHud: React.FC = () => {
             </section>
 
             <section className="ledger-section">
-              <h4>近期跨卡事件流</h4>
+              <h4>近期跨卡记录</h4>
               <div className="event-feed">
                 {ledger.recentEvents.length === 0 ? (
-                  <div className="muted">尚无跨卡记录</div>
+                  <div className="muted-gold">尚无跨卡记录</div>
                 ) : (
-                  ledger.recentEvents.slice(0, 8).map((ev) => (
+                  ledger.recentEvents.slice(0, 6).map((ev) => (
                     <div key={ev.id} className="event-item">
                       <span className="event-item__at">{ev.at}</span>
                       <span>{ev.summary}</span>
@@ -222,6 +346,10 @@ export const DeckHud: React.FC = () => {
                 )}
               </div>
             </section>
+
+            <button className="brass-outline-btn ledger-reset-btn" onClick={handleReset}>
+              ↺ 重新回到雨夜书桌（重置本局）
+            </button>
           </aside>
         </div>
       )}

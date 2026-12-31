@@ -233,6 +233,10 @@ export function formatCalendar(cal: HogwartsLedger['calendar']): string {
 
 export interface LedgerContextValue {
   ledger: HogwartsLedger;
+  aiMode: boolean;
+  setAiMode: (v: boolean) => void;
+  locationDrawerOpen: boolean;
+  setLocationDrawerOpen: (v: boolean) => void;
   setActiveCard: (card: CardId, narrativeLoc?: string) => void;
   completeSorting: (opts: { name: string; originId: string; wandId: string; houseId: HouseId }) => void;
   logEvent: (sourceCard: CardId, summary: string) => void;
@@ -256,6 +260,8 @@ const LedgerContext = createContext<LedgerContextValue | null>(null);
 
 export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [ledger, setLedger] = useState<HogwartsLedger>(() => loadLedger());
+  const [aiMode, setAiMode] = useState<boolean>(false);
+  const [locationDrawerOpen, setLocationDrawerOpen] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -677,6 +683,10 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     <LedgerContext.Provider
       value={{
         ledger,
+        aiMode,
+        setAiMode,
+        locationDrawerOpen,
+        setLocationDrawerOpen,
         setActiveCard,
         completeSorting,
         logEvent,
