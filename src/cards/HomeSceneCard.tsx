@@ -12,6 +12,7 @@ import {
 } from '../deck/dossierStore';
 import { NotchedFrame, SacredGeometryBg, MarbleBar, HouseCrestSvg, ScrollGlyphSvg } from '../components/ArcaneUi';
 import { deckAudio } from '../deck/audio';
+import { AudioToggleButton } from '../components/AudioToggleButton';
 import { HogwartsMap3D } from '../components/HogwartsMap3D';
 import { ProgressionState } from '../data/progression';
 
@@ -20,6 +21,7 @@ interface HomeSceneCardProps {
   state: HomeActState;
   progression: ProgressionState;
   initialTab?: 'story' | 'archive' | 'schedule' | 'map';
+  onTabChange?: (tab: 'story' | 'archive' | 'schedule' | 'map') => void;
   onUpdate: (updater: (prev: HomeActState) => HomeActState) => void;
   onExploreLocation: (locationId: string) => void;
   onAdvanceToDiagonAlley: () => void;
@@ -67,6 +69,7 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
   state,
   progression,
   initialTab = 'story',
+  onTabChange,
   onUpdate,
   onExploreLocation,
   onAdvanceToDiagonAlley,
@@ -107,8 +110,12 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
     }));
   };
 
+  useEffect(() => {
+    onTabChange?.(tab);
+  }, [tab, onTabChange]);
+
   const openLetterModal = (page: 0 | 1 | 2 = 0) => {
-    deckAudio.playChime(580);
+    deckAudio.playWaxSeal();
     setLetterPage(page);
     setLetterOpen(true);
     if (!state.letterRead) {
@@ -393,7 +400,7 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
           label: '快进至 7 月 31 日清晨 · 门铃长鸣',
           tag: '时间推进 · 7月31日',
           run: () => {
-            deckAudio.playFanfare();
+            deckAudio.playDoorKnock();
             const blocks: NarrativeBlock[] = [
               {
                 kind: 'scene',
@@ -434,7 +441,7 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
           label: '上前拉开门闩，迎海格进屋',
           tag: '海格登门',
           run: () => {
-            deckAudio.playFanfare();
+            deckAudio.playDoorKnock();
             const blocks = buildHagridArrivalBlocks(flags);
             appendEntry(
               { chapterLabel: '1991-07-31 · 08:05', tag: '鲁伯·海格抵达', blocks },
@@ -638,12 +645,15 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
           <span className="hl-diamond hl-diamond--sm" />
           <span className="hl-topbar__date">{state.homeDate}</span>
         </div>
-        {tab === 'story' && (
-          <button type="button" className="hl-letter-chip" onClick={() => openLetterModal(0)}>
-            <ScrollGlyphSvg size={14} />
-            <span>录取信</span>
-          </button>
-        )}
+        <div className="hl-topbar__actions">
+          {tab === 'story' && (
+            <button type="button" className="hl-letter-chip" onClick={() => openLetterModal(0)}>
+              <ScrollGlyphSvg size={14} />
+              <span>录取信</span>
+            </button>
+          )}
+          <AudioToggleButton />
+        </div>
       </header>
 
       {/* Main Content */}

@@ -14,6 +14,7 @@ import {
   hasAllDiagonItems,
 } from '../data/progression';
 import { deckAudio } from '../deck/audio';
+import { AudioToggleButton } from '../components/AudioToggleButton';
 
 export interface ExploreTrack {
   type: 'SCENE' | 'ACTION' | 'SAY' | 'PLAYER';
@@ -233,6 +234,8 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
         if (acquired) {
           const itemLabel = DIAGON_SHOP_ITEMS.find((i) => i.key === acquired)?.label || acquired;
           deltaParts.push(`已购入${itemLabel}`);
+          deckAudio.playCoin();
+          window.setTimeout(() => deckAudio.playMagicChime(), 180);
           onUpdateProgression((prev) => {
             if (prev.inventory[acquired]) return prev;
             const nextInv = { ...prev.inventory, [acquired]: true };
@@ -249,6 +252,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
       // Stage 2: Boathouse unlocks Great Hall; Great Hall turn advances to Stage 3 (Campus Opens)
       if (loc.id === 'boathouse' && progression.storyStage === 2 && !progression.boathouseCompleted) {
         onUpdateProgression((prev) => ({ ...prev, boathouseCompleted: true }));
+        deckAudio.playMagicChime();
         setUnlockToast('已抵达城堡码头！新地点「大礼堂」已解锁');
       }
       if (loc.id === 'great_hall' && action === 'turn' && progression.storyStage === 2) {
@@ -257,6 +261,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
           greatHallCompleted: true,
           storyStage: 3,
         }));
+        deckAudio.playMagicChime();
         setUnlockToast('分院落定 · 9 月 2 日正式开学！霍格沃茨 6 处校园地点已解锁');
       }
 
@@ -291,7 +296,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
         saveLocationMemory(loc.id, updated);
         return updated;
       });
-      deckAudio.playChime(600);
+      deckAudio.playPageTurn();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '与魔法叙事引擎连接失败，请重试。');
     } finally {
@@ -367,7 +372,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
             type="button"
             className="hl-letter-chip"
             onClick={() => {
-              deckAudio.playChime(480);
+              deckAudio.playMapWhoosh();
               onBackToMap();
             }}
           >
@@ -377,12 +382,13 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
             type="button"
             className="hl-letter-chip"
             onClick={() => {
-              deckAudio.playChime(460);
+              deckAudio.playClick();
               onBackToHome();
             }}
           >
             <span>家中</span>
           </button>
+          <AudioToggleButton />
         </div>
       </header>
 

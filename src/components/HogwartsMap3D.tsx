@@ -14,6 +14,7 @@ import {
   getLocationLockReason,
 } from '../data/progression';
 import { deckAudio } from '../deck/audio';
+import { AudioToggleButton } from './AudioToggleButton';
 
 interface HogwartsMap3DProps {
   progression: ProgressionState;
@@ -84,7 +85,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
   };
 
   const selectLocation = (loc: MapLocationDef) => {
-    deckAudio.playChime(580);
+    deckAudio.playMapWhoosh();
     setOffMapHint(null);
     setSelectedId(loc.id);
     flyTo(
@@ -96,7 +97,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
   };
 
   const resetOverview = () => {
-    deckAudio.playChime(460);
+    deckAudio.playMapWhoosh();
     setSelectedId(null);
     setOffMapHint(null);
     const isMob = window.innerWidth < 640;
@@ -338,6 +339,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
           <button type="button" className="hl-map3d-reset" onClick={resetOverview}>
             <span>◎ 全景重置</span>
           </button>
+          <AudioToggleButton />
         </div>
       </div>
 

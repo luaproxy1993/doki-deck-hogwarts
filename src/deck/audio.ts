@@ -1,194 +1,294 @@
-// Persistent procedural magical ambient BGM & tactile SFX across all DokiDeck cards
+// Authentic Open-Source Orchestral BGM (1.2s smooth crossfade) & Recorded CC0 RPG SFX
+
+export type BgmTheme = 'hogwarts_main' | 'home_cozy' | 'village_tavern' | 'mystery_night';
+
+export type SfxId =
+  | 'ui_click'
+  | 'ui_hover'
+  | 'page_turn'
+  | 'wax_seal'
+  | 'door_knock'
+  | 'coin_galleon'
+  | 'magic_chime'
+  | 'map_whoosh'
+  | 'spell_cast';
+
+const BGM_URLS: Record<BgmTheme, string> = {
+  hogwarts_main: '/assets/audio/bgm_hogwarts_main.mp3',
+  home_cozy: '/assets/audio/bgm_home_cozy.mp3',
+  village_tavern: '/assets/audio/bgm_village_tavern.mp3',
+  mystery_night: '/assets/audio/bgm_mystery_night.mp3',
+};
+
+const SFX_URLS: Record<SfxId, string> = {
+  ui_click: '/assets/audio/sfx_ui_click.mp3',
+  ui_hover: '/assets/audio/sfx_ui_hover.mp3',
+  page_turn: '/assets/audio/sfx_page_turn.mp3',
+  wax_seal: '/assets/audio/sfx_wax_seal.mp3',
+  door_knock: '/assets/audio/sfx_door_knock.mp3',
+  coin_galleon: '/assets/audio/sfx_coin_galleon.mp3',
+  magic_chime: '/assets/audio/sfx_magic_chime.mp3',
+  map_whoosh: '/assets/audio/sfx_map_whoosh.mp3',
+  spell_cast: '/assets/audio/sfx_spell_cast.mp3',
+};
+
+const MUTE_STORAGE_KEY = 'doki_deck_hogwarts_audio_muted_v1';
+const BGM_TARGET_VOLUME = 0.35;
+const SFX_BASE_VOLUME = 0.55;
+const CROSSFADE_MS = 1200;
+
+export function resolveLocationBgmTheme(locationId: string): BgmTheme {
+  switch (locationId) {
+    case 'diagon_alley':
+    case 'hogsmeade':
+      return 'village_tavern';
+    case 'hagrid_hut':
+    case 'greenhouses':
+      return 'home_cozy';
+    case 'astronomy_tower':
+    case 'whomping_willow':
+    case 'forbidden_forest':
+      return 'mystery_night';
+    default:
+      return 'hogwarts_main';
+  }
+}
 
 class DeckAudioEngine {
-  private ctx: AudioContext | null = null;
-  private bgmPlaying = false;
-  private bgmTimer: number | null = null;
-  private step = 0;
+  private muted = false;
+  private unlocked = false;
+  private desiredTheme: BgmTheme = 'hogwarts_main';
+  private activeTheme: BgmTheme | null = null;
+  private activeAudio: HTMLAudioElement | null = null;
+  private fadingAudio: HTMLAudioElement | null = null;
+  private fadeRaf: number | null = null;
+  private sfxCache: Partial<Record<SfxId, HTMLAudioElement>> = {};
+  private listeners = new Set<() => void>();
 
-  private ensureCtx(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
+  constructor() {
+    if (typeof window !== 'undefined') {
+      try {
+        this.muted = window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+      } catch {
+        this.muted = false;
+      }
+
+      const unlockOnce = () => {
+        if (this.unlocked) return;
+        this.unlocked = true;
+        if (!this.muted) {
+          this.startOrCrossfade(this.desiredTheme);
+        }
+        window.removeEventListener('pointerdown', unlockOnce, true);
+        window.removeEventListener('keydown', unlockOnce, true);
+      };
+      window.addEventListener('pointerdown', unlockOnce, { capture: true, passive: true });
+      window.addEventListener('keydown', unlockOnce, { capture: true, passive: true });
+
+      (window as unknown as Record<string, unknown>).__deckAudio = this;
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
-    return this.ctx;
+  }
+
+  private emit(): void {
+    this.listeners.forEach((fn) => {
+      try {
+        fn();
+      } catch {
+        // ignore listener errors
+      }
+    });
+  }
+
+  public subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
   }
 
   public isBgmPlaying(): boolean {
-    return this.bgmPlaying;
+    return !this.muted;
+  }
+
+  public getCurrentTheme(): BgmTheme {
+    return this.desiredTheme;
+  }
+
+  public setMuted(nextMuted: boolean): void {
+    if (this.muted === nextMuted) return;
+    this.muted = nextMuted;
+    try {
+      window.localStorage.setItem(MUTE_STORAGE_KEY, nextMuted ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+    if (nextMuted) {
+      this.cancelFade();
+      if (this.activeAudio) {
+        this.activeAudio.pause();
+      }
+      if (this.fadingAudio) {
+        this.fadingAudio.pause();
+        this.fadingAudio = null;
+      }
+    } else {
+      this.unlocked = true;
+      if (this.activeAudio && this.activeTheme === this.desiredTheme) {
+        this.activeAudio.volume = BGM_TARGET_VOLUME;
+        this.activeAudio.play().catch(() => {});
+      } else {
+        this.startOrCrossfade(this.desiredTheme);
+      }
+    }
+    this.emit();
+  }
+
+  public toggleMute(): boolean {
+    this.setMuted(!this.muted);
+    return this.muted;
   }
 
   public toggleBgm(): boolean {
-    if (this.bgmPlaying) {
-      this.stopBgm();
-      return false;
-    } else {
-      this.startBgm();
-      return true;
-    }
+    this.setMuted(!this.muted);
+    return !this.muted;
   }
 
   public startBgm(): void {
-    const ctx = this.ensureCtx();
-    if (!ctx || this.bgmPlaying) return;
-    this.bgmPlaying = true;
-    // Mystical Hogwarts-inspired celesta arpeggio in E minor / D Dorian
-    const notes = [
-      329.63, 392.0, 493.88, 659.25, 587.33, 493.88, 392.0, 440.0,
-      293.66, 349.23, 440.0, 587.33, 523.25, 440.0, 392.0, 329.63,
-    ];
-    const playStep = () => {
-      if (!this.bgmPlaying || !this.ctx) return;
-      const now = this.ctx.currentTime;
-      const freq = notes[this.step % notes.length];
-      this.step += 1;
-
-      const osc = this.ctx.createOscillator();
-      const osc2 = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc2.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      osc2.frequency.setValueAtTime(freq * 2, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.032, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.45);
-
-      const g2 = this.ctx.createGain();
-      g2.gain.value = 0.25;
-
-      osc.connect(gain);
-      osc2.connect(g2);
-      g2.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc2.start(now);
-      osc.stop(now + 1.5);
-      osc2.stop(now + 1.5);
-    };
-
-    playStep();
-    this.bgmTimer = window.setInterval(playStep, 680);
-  }
-
-  public stopBgm(): void {
-    this.bgmPlaying = false;
-    if (this.bgmTimer !== null) {
-      clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
+    this.unlocked = true;
+    if (this.muted) {
+      this.setMuted(false);
+    } else {
+      this.startOrCrossfade(this.desiredTheme);
     }
   }
 
-  public playChime(freq = 587.33): void {
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.18);
-    gain.gain.setValueAtTime(0.06, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.36);
+  public stopBgm(): void {
+    this.setMuted(true);
   }
 
-  public playBubble(): void {
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(220, now);
-    osc.frequency.exponentialRampToValueAtTime(520, now + 0.11);
-    gain.gain.setValueAtTime(0.06, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.14);
+  public setTheme(theme: BgmTheme): void {
+    if (this.desiredTheme === theme && this.activeTheme === theme) {
+      if (this.unlocked && !this.muted && this.activeAudio && this.activeAudio.paused) {
+        this.activeAudio.play().catch(() => {});
+      }
+      return;
+    }
+    this.desiredTheme = theme;
+    this.emit();
+    if (this.unlocked && !this.muted) {
+      this.startOrCrossfade(theme);
+    }
   }
 
-  public playSpellCast(pitch = 420): void {
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(pitch * 1.6, now);
-    osc.frequency.exponentialRampToValueAtTime(pitch * 0.45, now + 0.22);
-    gain.gain.setValueAtTime(0.055, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.25);
+  private cancelFade(): void {
+    if (this.fadeRaf !== null && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(this.fadeRaf);
+      this.fadeRaf = null;
+    }
   }
 
-  public playParry(): void {
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [660, 990, 1320].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, now + i * 0.03);
-      gain.gain.setValueAtTime(0.06, now + i * 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35 + i * 0.03);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.03);
-      osc.stop(now + 0.4);
-    });
+  private startOrCrossfade(theme: BgmTheme): void {
+    if (typeof window === 'undefined' || this.muted) return;
+
+    if (this.activeTheme === theme && this.activeAudio) {
+      if (this.activeAudio.paused) {
+        this.activeAudio.volume = BGM_TARGET_VOLUME;
+        this.activeAudio.play().catch(() => {});
+      }
+      return;
+    }
+
+    this.cancelFade();
+    if (this.fadingAudio) {
+      this.fadingAudio.pause();
+      this.fadingAudio = null;
+    }
+
+    const outgoing = this.activeAudio;
+    const outgoingStartVol = outgoing ? outgoing.volume : 0;
+
+    const incoming = new Audio(BGM_URLS[theme]);
+    incoming.loop = true;
+    incoming.preload = 'auto';
+    incoming.volume = outgoing ? 0 : BGM_TARGET_VOLUME;
+
+    this.activeTheme = theme;
+    this.activeAudio = incoming;
+    this.fadingAudio = outgoing;
+
+    const playPromise = incoming.play();
+    if (playPromise) {
+      playPromise.catch(() => {});
+    }
+
+    if (!outgoing) return;
+
+    const startTime = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / CROSSFADE_MS);
+      const easeIn = Math.sin((t * Math.PI) / 2);
+      const easeOut = Math.cos((t * Math.PI) / 2);
+
+      if (this.activeAudio === incoming && !this.muted) {
+        incoming.volume = Math.max(0, Math.min(1, BGM_TARGET_VOLUME * easeIn));
+      }
+      outgoing.volume = Math.max(0, Math.min(1, outgoingStartVol * easeOut));
+
+      if (t < 1 && !this.muted) {
+        this.fadeRaf = window.requestAnimationFrame(step);
+      } else {
+        outgoing.pause();
+        outgoing.currentTime = 0;
+        if (this.fadingAudio === outgoing) {
+          this.fadingAudio = null;
+        }
+        if (this.activeAudio === incoming && !this.muted) {
+          incoming.volume = BGM_TARGET_VOLUME;
+        }
+        this.fadeRaf = null;
+      }
+    };
+    this.fadeRaf = window.requestAnimationFrame(step);
   }
 
-  public playRuneClick(): void {
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(180, now);
-    osc.frequency.exponentialRampToValueAtTime(95, now + 0.07);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.09);
+  public playSfx(id: SfxId, volumeScale = 1): void {
+    if (typeof window === 'undefined' || this.muted) return;
+    this.unlocked = true;
+    try {
+      let base = this.sfxCache[id];
+      if (!base) {
+        base = new Audio(SFX_URLS[id]);
+        base.preload = 'auto';
+        this.sfxCache[id] = base;
+      }
+      const inst = base.cloneNode(true) as HTMLAudioElement;
+      inst.volume = Math.max(0, Math.min(1, SFX_BASE_VOLUME * volumeScale));
+      inst.play().catch(() => {});
+    } catch {
+      // ignore playback failures
+    }
   }
 
-  public playFanfare(): void {
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [440, 554.37, 659.25, 880].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, now + i * 0.09);
-      gain.gain.setValueAtTime(0.07, now + i * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.6);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.09);
-      osc.stop(now + i * 0.09 + 0.65);
-    });
-  }
+  public playClick(): void { this.playSfx('ui_click', 0.72); }
+  public playHover(): void { this.playSfx('ui_hover', 0.45); }
+  public playPageTurn(): void { this.playSfx('page_turn', 0.85); }
+  public playWaxSeal(): void { this.playSfx('wax_seal', 0.92); }
+  public playDoorKnock(): void { this.playSfx('door_knock', 0.95); }
+  public playCoin(): void { this.playSfx('coin_galleon', 0.88); }
+  public playMagicChime(): void { this.playSfx('magic_chime', 0.82); }
+  public playMapWhoosh(): void { this.playSfx('map_whoosh', 0.75); }
+  public playSpellCast(_pitch?: number): void { this.playSfx('spell_cast', 0.82); }
+
+  // Backward-compatible aliases so every card uses recorded CC0 SFX
+  public playChime(_freq?: number): void { this.playClick(); }
+  public playFanfare(): void { this.playMagicChime(); }
+  public playRuneClick(): void { this.playClick(); }
+  public playBubble(): void { this.playSpellCast(); }
+  public playParry(): void { this.playMagicChime(); }
 }
 
 export const deckAudio = new DeckAudioEngine();

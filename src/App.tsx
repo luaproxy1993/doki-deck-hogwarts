@@ -11,6 +11,7 @@ import { DuelCard } from './cards/DuelCard';
 import { DormMapCard } from './cards/DormMapCard';
 import { ForestPuzzleCard } from './cards/ForestPuzzleCard';
 import { HOUSES } from './data/hogwartsLore';
+import { deckAudio, resolveLocationBgmTheme, BgmTheme } from './deck/audio';
 import {
   ProgressionState,
   loadProgressionState,
@@ -32,6 +33,7 @@ const DeckShell: React.FC = () => {
   const [coverDismissed, setCoverDismissed] = useState(false);
   const [exploreLocationId, setExploreLocationId] = useState<string | null>(null);
   const [homeInitialTab, setHomeInitialTab] = useState<'story' | 'archive' | 'schedule' | 'map'>('story');
+  const [activeHomeTab, setActiveHomeTab] = useState<'story' | 'archive' | 'schedule' | 'map'>('story');
   const [homeState, setHomeState] = useState<HomeActState>(() => loadHomeActState());
   const [progression, setProgression] = useState<ProgressionState>(() => loadProgressionState());
 
@@ -42,6 +44,23 @@ const DeckShell: React.FC = () => {
   useEffect(() => {
     saveProgressionState(progression);
   }, [progression]);
+
+  // Crossfade authentic orchestral BGM smoothly across every screen & location
+  useEffect(() => {
+    let theme: BgmTheme = 'hogwarts_main';
+    if (!coverDismissed) {
+      theme = 'hogwarts_main';
+    } else if (homeState.phase === 'dossier') {
+      theme = 'home_cozy';
+    } else if (homeState.phase === 'home' && exploreLocationId) {
+      theme = resolveLocationBgmTheme(exploreLocationId);
+    } else if (homeState.phase === 'home') {
+      theme = activeHomeTab === 'map' ? 'hogwarts_main' : 'home_cozy';
+    } else {
+      theme = ledger.activeCard === 'forest' || ledger.activeCard === 'duel' ? 'mystery_night' : 'hogwarts_main';
+    }
+    deckAudio.setTheme(theme);
+  }, [coverDismissed, homeState.phase, exploreLocationId, activeHomeTab, ledger.activeCard]);
 
   const hasSavedStory = homeState.phase !== 'dossier';
   const house = HOUSES[ledger.player.houseId];
@@ -107,10 +126,12 @@ const DeckShell: React.FC = () => {
         onBackToMap={() => {
           setExploreLocationId(null);
           setHomeInitialTab('map');
+          setActiveHomeTab('map');
         }}
         onBackToHome={() => {
           setExploreLocationId(null);
           setHomeInitialTab('story');
+          setActiveHomeTab('story');
         }}
       />
     );
@@ -123,6 +144,7 @@ const DeckShell: React.FC = () => {
         state={homeState}
         progression={progression}
         initialTab={homeInitialTab}
+        onTabChange={(t) => setActiveHomeTab(t)}
         onUpdate={(updater) => setHomeState((prev) => updater(prev))}
         onExploreLocation={(locId: string) => setExploreLocationId(locId)}
         onAdvanceToDiagonAlley={() => {
