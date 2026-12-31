@@ -102,11 +102,11 @@ const LOCATION_CANON: Record<string, LocationCanon> = {
   },
   diagon_alley: {
     name: '对角巷',
-    subtitle: '奥利凡德魔杖店 · 伦敦魔法商业街',
-    npcName: '盖瑞克·奥利凡德',
-    npcTitle: '奥利凡德魔杖店店主',
-    setting: '伦敦破釜酒吧后院砖墙之外的鹅卵石魔法长街，挂着铁艺灯笼的倾斜维多利亚店面林立，奥利凡德窄小安静的店堂里堆满直抵天花板的褪色细长魔杖盒，空气里飘着雪松木与微尘气息。',
-    forbiddenRefs: '绝对不要出现麦格教授或大礼堂场景！玩家此刻身在伦敦对角巷。',
+    subtitle: '伦敦魔法商业街 · 古灵阁 / 奥利凡德 / 丽痕书店 / 摩金夫人',
+    npcName: '鲁伯·海格（向导）与各店铺店主',
+    npcTitle: '对角巷群像 · 随前往的店铺切换回应人物',
+    setting: '伦敦破釜酒吧后院砖墙之外的鹅卵石魔法长街：街尽头耸立雪白大理石的古灵阁巫师银行，两侧歪斜的都铎店铺挂满暖黄铁艺灯笼——奥利凡德魔杖店堆满细长魔杖盒，丽痕书店桃花心木高架上摆满烫金课本与悬浮羽毛笔，摩金夫人长袍专卖店里量身卷尺正悬在半空轻轻量体。',
+    forbiddenRefs: '绝对不要出现麦格教授或大礼堂场景！玩家此刻身在伦敦对角巷，严禁所有店铺都由奥利凡德一人包办回应。',
   },
 };
 
@@ -177,7 +177,12 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           if (missing.length === 0) {
             return '【对角巷采购进度】：玩家已买齐魔杖、课本与法袍三件开学必需品！可自然祝福对方 9 月 1 日在国王十字车站九又四分之三站台一路顺风。';
           }
-          return `【对角巷开学采购清单】：当前尚未购置：${missing.join('、')}。请自然引导玩家完成这些采购（选项中优先给出尚未购置项目的采购行动）。当玩家在本回合明确挑选/买下/拿到其中某一项时，务必在 stateDelta.acquiredItem 中返回对应英文键（"wand" | "textbooks" | "robes"），否则返回 null。`;
+          return `【对角巷开学采购清单与群像切换铁律】：当前尚未购置：${missing.join('、')}。请根据玩家此刻正在前往或互动的店铺，严格切换最合理的在场回应人物，并在 npc.portraitId 中返回对应立绘键：
+  - 初次踏入对角巷、在主街漫步、路过古灵阁或在店铺之间切换 → 由「鲁伯·海格」（钥匙保管员 · 对角巷向导）回应，npc.portraitId = "hagrid"；
+  - 前往奥利凡德魔杖店 / 试选或购买魔杖(wand) → 由「盖瑞克·奥利凡德」（奥利凡德魔杖店店主）回应，npc.portraitId = "ollivander"；
+  - 前往丽痕书店 / 挑选或购买课本(textbooks) → 由「丽痕书店掌柜」（丽痕书店店主）回应，npc.portraitId = "none"；
+  - 前往摩金夫人长袍专卖店 / 量体或购买法袍(robes) → 由「摩金夫人」（摩金夫人长袍专卖店店主）回应，npc.portraitId = "none"；
+  严禁在丽痕书店或摩金夫人店里让奥利凡德出面回应！当玩家在本回合明确挑选/买下/拿到某一项时，务必在 stateDelta.acquiredItem 返回对应键（"wand" | "textbooks" | "robes"），否则返回 null。`;
         })()
       : '';
 
@@ -193,7 +198,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     '',
     '【三轨叙事铁律】：',
     '1. 必须输出严格 JSON 对象，包含字段：',
-    '   - npc: { "name": string, "title": string, "mood": string (2-4字中文神态) }',
+    '   - npc: { "name": string, "title": string, "mood": string (2-4字中文神态), "portraitId"?: "hagrid" | "ollivander" | "none" }',
     '   - tracks: 数组（3到5条），每条为 { "type": "SCENE" | "ACTION" | "SAY", "speaker"?: string, "text": string }',
     '     * SCENE：高电影感、有触感/光影/气味/声音细节的环境刻画（45-90字，绝不写空洞概括）。',
     '     * ACTION：NPC 的细微肢体动作、眼神停顿、摆弄道具的剧场微动作（25-60字）。',
@@ -261,11 +266,27 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
         ok: true,
         source: 'deepseek',
         locationId,
-        npc: {
-          name: parsed.npc?.name || canon.npcName,
-          title: parsed.npc?.title || canon.npcTitle,
-          mood: parsed.npc?.mood || '神色如常',
-        },
+        npc: (() => {
+          const resolvedName = parsed.npc?.name || (locationId === 'diagon_alley' ? '鲁伯·海格' : canon.npcName);
+          const resolvedTitle = parsed.npc?.title || (locationId === 'diagon_alley' ? '钥匙保管员 · 对角巷向导' : canon.npcTitle);
+          let portraitId: 'hagrid' | 'ollivander' | 'none' | undefined =
+            parsed.npc?.portraitId === 'hagrid' ||
+            parsed.npc?.portraitId === 'ollivander' ||
+            parsed.npc?.portraitId === 'none'
+              ? parsed.npc.portraitId
+              : undefined;
+          if (locationId === 'diagon_alley' && !portraitId) {
+            if (/奥利凡德|ollivander/i.test(resolvedName)) portraitId = 'ollivander';
+            else if (/海格|hagrid/i.test(resolvedName)) portraitId = 'hagrid';
+            else portraitId = 'none';
+          }
+          return {
+            name: resolvedName,
+            title: resolvedTitle,
+            mood: parsed.npc?.mood || '神色如常',
+            ...(portraitId ? { portraitId } : {}),
+          };
+        })(),
         tracks: tracks.map((t: { type: string; speaker?: string; text: string }) => ({
           type: String(t.type).toUpperCase(),
           speaker: t.speaker,

@@ -30,7 +30,7 @@ export interface ExploreTurn {
 }
 
 interface LocationMemory {
-  npc: { name: string; title: string; mood: string };
+  npc: { name: string; title: string; mood: string; portraitId?: 'hagrid' | 'ollivander' | 'none' };
   turns: ExploreTurn[];
   choices: string[];
 }
@@ -100,20 +100,6 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
   onBackToHome,
 }) => {
   const loc = EXPLORE_LOCATIONS[locationId] || EXPLORE_LOCATIONS.hogsmeade;
-  const stageNpc: NpcDef = {
-    id: 'mcgonagall',
-    name: loc.npcName,
-    title: loc.npcTitle,
-    house: loc.name,
-    bust: loc.npcBust,
-    idleLoop: loc.npcIdleLoop,
-    preferredLocations: [loc.id],
-    accent: '#c9a96e',
-    greeting: '',
-    potionComment: '',
-    duelComment: '',
-    artifactComment: '',
-  };
   const houseName = HOUSE_CARDS.find((h) => h.id === dossier.houseId)?.name || '拉文克劳';
 
   const [stats, setStats] = useState<ExploreStats>(() => loadStats(dossier));
@@ -121,11 +107,73 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
     const saved = loadLocationMemory(loc.id);
     if (saved && saved.turns.length > 0) return saved;
     return {
-      npc: { name: loc.npcName, title: loc.npcTitle, mood: '初见' },
+      npc: {
+        name: loc.npcName,
+        title: loc.npcTitle,
+        mood: '初见',
+        ...(loc.id === 'diagon_alley' ? { portraitId: 'hagrid' as const } : {}),
+      },
       turns: [],
       choices: [],
     };
   });
+
+  // Resolve active animated portrait dynamically (Diagon Alley supports Hagrid, Ollivander, or pure montage)
+  const stageNpc: NpcDef | null = (() => {
+    if (loc.id === 'diagon_alley') {
+      const pid = memory.npc.portraitId;
+      const nName = memory.npc.name || '';
+      const isOllivander = pid === 'ollivander' || (!pid && /奥利凡德|ollivander/i.test(nName));
+      const isHagrid = pid === 'hagrid' || (!pid && /海格|hagrid/i.test(nName));
+      if (pid === 'none' || (!isOllivander && !isHagrid)) {
+        return null;
+      }
+      if (isOllivander) {
+        return {
+          id: 'ollivander' as NpcDef['id'],
+          name: '盖瑞克·奥利凡德',
+          title: '奥利凡德魔杖店店主',
+          house: loc.name,
+          bust: '/assets/bust_ollivander.webp',
+          idleLoop: '/assets/idle_ollivander_illustrated_sbs.mp4',
+          preferredLocations: [loc.id],
+          accent: '#c9a96e',
+          greeting: '',
+          potionComment: '',
+          duelComment: '',
+          artifactComment: '',
+        };
+      }
+      return {
+        id: 'hagrid',
+        name: '鲁伯·海格',
+        title: '钥匙保管员 · 对角巷向导',
+        house: loc.name,
+        bust: '/assets/bust_npc_6.webp',
+        idleLoop: '/assets/idle_hagrid_illustrated_sbs.mp4',
+        preferredLocations: [loc.id],
+        accent: '#c9a96e',
+        greeting: '',
+        potionComment: '',
+        duelComment: '',
+        artifactComment: '',
+      };
+    }
+    return {
+      id: 'mcgonagall',
+      name: loc.npcName,
+      title: loc.npcTitle,
+      house: loc.name,
+      bust: loc.npcBust,
+      idleLoop: loc.npcIdleLoop,
+      preferredLocations: [loc.id],
+      accent: '#c9a96e',
+      greeting: '',
+      potionComment: '',
+      duelComment: '',
+      artifactComment: '',
+    };
+  })();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [playerText, setPlayerText] = useState('');
@@ -358,8 +406,8 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
 
       {/* High screen-occupancy transparent idle portrait, behind the bottom dialogue panel */}
       {stageNpc && (
-        <div className="explore-npc-stage" aria-hidden="true">
-          <NpcStage npc={stageNpc} />
+        <div className="explore-npc-stage" aria-hidden="true" data-npc-portrait={stageNpc.id}>
+          <NpcStage key={stageNpc.idleLoop || stageNpc.bust} npc={stageNpc} />
         </div>
       )}
 
