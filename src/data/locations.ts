@@ -1,0 +1,133 @@
+export interface ExploreLocationMeta {
+  id: string;
+  name: string;
+  subtitle: string;
+  timeLabel: string;
+  poster: string;
+  videoLoop: string;
+  npcName: string;
+  npcTitle: string;
+}
+
+export const EXPLORE_LOCATIONS: Record<string, ExploreLocationMeta> = {
+  great_hall: {
+    id: 'great_hall',
+    name: '大礼堂',
+    subtitle: '霍格沃茨城堡主群 · 暮色礼堂',
+    timeLabel: '1991 年秋 · 暮色',
+    poster: '/assets/loc_great_hall.webp',
+    videoLoop: '/assets/loc_great_hall_loop.mp4',
+    npcName: '米勒娃·麦格',
+    npcTitle: '霍格沃茨副校长 · 变形术教授',
+  },
+  astronomy_tower: {
+    id: 'astronomy_tower',
+    name: '天文塔',
+    subtitle: '最高塔楼 · 观星石廊',
+    timeLabel: '1991 年秋 · 星夜',
+    poster: '/assets/loc_astronomy_tower.webp',
+    videoLoop: '/assets/loc_astronomy_tower_loop.mp4',
+    npcName: '奥罗拉·辛尼斯塔',
+    npcTitle: '天文学教授',
+  },
+  clock_tower: {
+    id: 'clock_tower',
+    name: '钟楼与石拱高架桥',
+    subtitle: '城堡西翼 · 钟楼庭院',
+    timeLabel: '1991 年秋 · 黄昏',
+    poster: '/assets/loc_clock_tower.webp',
+    videoLoop: '/assets/loc_clock_tower_loop.mp4',
+    npcName: '阿格斯·费尔奇',
+    npcTitle: '霍格沃茨管理员',
+  },
+  boathouse: {
+    id: 'boathouse',
+    name: '黑湖船屋',
+    subtitle: '黑湖岸畔 · 新生登陆点',
+    timeLabel: '1991 年秋 · 暮色',
+    poster: '/assets/loc_boathouse.webp',
+    videoLoop: '/assets/loc_boathouse_loop.mp4',
+    npcName: '鲁伯·海格',
+    npcTitle: '钥匙保管员与猎场看守',
+  },
+  greenhouses: {
+    id: 'greenhouses',
+    name: '草药学温室',
+    subtitle: '城堡东翼 · 维多利亚玻璃穹顶',
+    timeLabel: '1991 年秋 · 傍晚',
+    poster: '/assets/loc_greenhouses.webp',
+    videoLoop: '/assets/loc_greenhouses_loop.mp4',
+    npcName: '波莫娜·斯普劳特',
+    npcTitle: '草药学教授 · 赫奇帕奇院长',
+  },
+  hagrid_hut: {
+    id: 'hagrid_hut',
+    name: '海格小屋',
+    subtitle: '南坡草坪 · 禁林边沿',
+    timeLabel: '1991 年秋 · 暮色',
+    poster: '/assets/loc_hagrid_hut.webp',
+    videoLoop: '/assets/loc_hagrid_hut_loop.mp4',
+    npcName: '鲁伯·海格',
+    npcTitle: '猎场看守（与牙牙）',
+  },
+  quidditch_pitch: {
+    id: 'quidditch_pitch',
+    name: '魁地奇球场',
+    subtitle: '西南草场 · 学院竞技场',
+    timeLabel: '1991 年秋 · 暮光',
+    poster: '/assets/loc_quidditch_pitch.webp',
+    videoLoop: '/assets/loc_quidditch_pitch_loop.mp4',
+    npcName: '奥利弗·伍德与霍琦夫人',
+    npcTitle: '魁地奇队长 / 飞行课教练',
+  },
+  whomping_willow: {
+    id: 'whomping_willow',
+    name: '打人柳',
+    subtitle: '城堡南麓 · 独木空地',
+    timeLabel: '1991 年秋 · 暮风',
+    poster: '/assets/loc_whomping_willow.webp',
+    videoLoop: '/assets/loc_whomping_willow_loop.mp4',
+    npcName: '高年级格兰芬多学长',
+    npcTitle: '安全线外的巡逻学长',
+  },
+  forbidden_forest: {
+    id: 'forbidden_forest',
+    name: '禁林边缘',
+    subtitle: '东北部山脊 · 银雾古松林',
+    timeLabel: '1991 年秋 · 月色',
+    poster: '/assets/loc_forbidden_forest.webp',
+    videoLoop: '/assets/loc_forbidden_forest_loop.mp4',
+    npcName: '费伦泽',
+    npcTitle: '禁林马人占星者',
+  },
+  owlery: {
+    id: 'owlery',
+    name: '猫头鹰棚屋',
+    subtitle: '西侧孤峰 · 残顶圆石塔',
+    timeLabel: '1991 年秋 · 暮色',
+    poster: '/assets/loc_owlery.webp',
+    videoLoop: '/assets/loc_owlery_loop.mp4',
+    npcName: '送信白鸮与赫奇帕奇同学',
+    npcTitle: '塔楼寄信的同级生',
+  },
+  hogsmeade: {
+    id: 'hogsmeade',
+    name: '霍格莫德村',
+    subtitle: '三把扫帚酒馆 · 巫师村落主街',
+    timeLabel: '1991 年秋 · 暮色',
+    poster: '/assets/loc_hogsmeade.webp',
+    videoLoop: '/assets/loc_hogsmeade_loop.mp4',
+    npcName: '罗斯默塔女士',
+    npcTitle: '三把扫帚酒馆老板娘',
+  },
+  diagon_alley: {
+    id: 'diagon_alley',
+    name: '对角巷',
+    subtitle: '奥利凡德魔杖店 · 伦敦魔法街',
+    timeLabel: '1991 年夏 · 暮色',
+    poster: '/assets/loc_diagon_alley.webp',
+    videoLoop: '/assets/loc_diagon_alley_loop.mp4',
+    npcName: '盖瑞克·奥利凡德',
+    npcTitle: '奥利凡德魔杖店店主',
+  },
+};

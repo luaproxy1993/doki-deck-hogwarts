@@ -36,6 +36,17 @@ export const HOGWARTS_LOCATIONS: MapLocationDef[] = [
     camTarget: [4.5, 12.6, -8.8],
   },
   {
+    id: 'clock_tower',
+    name: '钟楼与高架桥',
+    category: '城堡西翼 · 钟楼庭院',
+    desc: '古铜罗马数字钟盘在暮色中透出琥珀微光，六孔石拱高架桥跨越幽深峡谷，管理员费尔奇与洛丽丝夫人常在此巡逻。',
+    status: '可前往探索',
+    deckCard: 'narrative',
+    anchor: [-11.4, 14.5, -7.8],
+    camPos: [-22.0, 15.8, 3.8],
+    camTarget: [-11.0, 9.0, -7.5],
+  },
+  {
     id: 'boathouse',
     name: '黑湖船屋',
     category: '黑湖岸畔 · 新生登陆点',

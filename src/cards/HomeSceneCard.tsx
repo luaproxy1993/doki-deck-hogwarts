@@ -13,11 +13,13 @@ import {
 import { NotchedFrame, SacredGeometryBg, MarbleBar, HouseCrestSvg, ScrollGlyphSvg } from '../components/ArcaneUi';
 import { deckAudio } from '../deck/audio';
 import { HogwartsMap3D } from '../components/HogwartsMap3D';
-import { MapLocationDef } from '../lib/hogwartsMapBuilder';
+
 
 interface HomeSceneCardProps {
   state: HomeActState;
+  initialTab?: 'story' | 'archive' | 'schedule' | 'map';
   onUpdate: (updater: (prev: HomeActState) => HomeActState) => void;
+  onExploreLocation: (locationId: string) => void;
   onEnterCastleDeck: (targetCard?: 'narrative' | 'potions' | 'duel' | 'dorm' | 'forest') => void;
   onResetAll: () => void;
 }
@@ -60,11 +62,13 @@ const MAP_NODES = [
 
 export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
   state,
+  initialTab = 'story',
   onUpdate,
+  onExploreLocation,
   onEnterCastleDeck,
   onResetAll,
 }) => {
-  const [tab, setTab] = useState<HomeTab>('story');
+  const [tab, setTab] = useState<HomeTab>(initialTab);
   const [letterOpen, setLetterOpen] = useState(false);
   const [letterPage, setLetterPage] = useState<0 | 1 | 2>(0);
   const [quillInput, setQuillInput] = useState('');
@@ -879,8 +883,8 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
         {/* TAB 4: 3D HOGWARTS & GROUNDS INTERACTIVE MAP */}
         {tab === 'map' && (
           <HogwartsMap3D
-            onTravelToLocation={(loc: MapLocationDef) => {
-              onEnterCastleDeck(loc.deckCard || 'narrative');
+            onTravelToLocation={(locId: string) => {
+              onExploreLocation(locId);
             }}
             onReturnHome={() => {
               deckAudio.playChime(500);

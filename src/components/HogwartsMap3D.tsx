@@ -10,7 +10,7 @@ import { NotchedFrame } from './ArcaneUi';
 import { deckAudio } from '../deck/audio';
 
 interface HogwartsMap3DProps {
-  onTravelToLocation: (loc: MapLocationDef) => void;
+  onTravelToLocation: (locId: string) => void;
   onReturnHome: () => void;
 }
 
@@ -361,6 +361,19 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
               </button>
             </div>
             <p className="hl-map3d-card__desc">{offMapHint}</p>
+            <div className="hl-map3d-card__actions">
+              <button
+                type="button"
+                className="hl-map3d-travel-btn"
+                onClick={() => {
+                  deckAudio.playFanfare();
+                  onTravelToLocation('diagon_alley');
+                }}
+              >
+                <span>前往对角巷 · 进入探索</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
           </NotchedFrame>
         </div>
       )}
@@ -385,7 +398,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
                 className="hl-map3d-travel-btn"
                 onClick={() => {
                   deckAudio.playFanfare();
-                  onTravelToLocation(selectedLoc);
+                  onTravelToLocation(selectedLoc.id);
                 }}
               >
                 <span>前往此地 · 进入探索</span>

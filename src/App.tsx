@@ -3,6 +3,7 @@ import { LedgerProvider, useLedger } from './deck/ledger';
 import { TitleCover } from './components/TitleCover';
 import { DossierCard } from './cards/DossierCard';
 import { HomeSceneCard } from './cards/HomeSceneCard';
+import { LocationExploreCard } from './cards/LocationExploreCard';
 import { DeckHud } from './components/DeckHud';
 import { NarrativeCard } from './cards/NarrativeCard';
 import { PotionsCard } from './cards/PotionsCard';
@@ -23,6 +24,8 @@ import {
 const DeckShell: React.FC = () => {
   const { ledger, completeSorting, resetGame, setActiveCard } = useLedger();
   const [coverDismissed, setCoverDismissed] = useState(false);
+  const [exploreLocationId, setExploreLocationId] = useState<string | null>(null);
+  const [homeInitialTab, setHomeInitialTab] = useState<'story' | 'archive' | 'schedule' | 'map'>('story');
   const [homeState, setHomeState] = useState<HomeActState>(() => loadHomeActState());
 
   useEffect(() => {
@@ -78,17 +81,39 @@ const DeckShell: React.FC = () => {
     );
   }
 
+  if (homeState.phase === 'home' && exploreLocationId) {
+    return (
+      <LocationExploreCard
+        locationId={exploreLocationId}
+        dossier={homeState.dossier}
+        onBackToMap={() => {
+          setExploreLocationId(null);
+          setHomeInitialTab('map');
+        }}
+        onBackToHome={() => {
+          setExploreLocationId(null);
+          setHomeInitialTab('story');
+        }}
+      />
+    );
+  }
+
   if (homeState.phase === 'home') {
     return (
       <HomeSceneCard
+        key={homeInitialTab}
         state={homeState}
+        initialTab={homeInitialTab}
         onUpdate={(updater) => setHomeState((prev) => updater(prev))}
+        onExploreLocation={(locId: string) => setExploreLocationId(locId)}
         onEnterCastleDeck={(targetCard) => {
           if (targetCard) setActiveCard(targetCard);
           setHomeState((prev) => ({ ...prev, phase: 'castle' }));
         }}
         onResetAll={() => {
           resetGame();
+          setExploreLocationId(null);
+          setHomeInitialTab('story');
           const fresh = createInitialHomeActState();
           setHomeState(fresh);
           setCoverDismissed(false);
