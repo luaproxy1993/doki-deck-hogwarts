@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { buildHogwartsWorld, HOGWARTS_LOCATIONS, MapLocationDef } from '../lib/hogwartsMapBuilder';
 import { NotchedFrame } from './ArcaneUi';
 import { deckAudio } from '../deck/audio';
@@ -21,13 +25,13 @@ interface FlightState {
 }
 
 const OVERVIEW_DESKTOP = {
-  pos: new THREE.Vector3(-15, 29, 46),
-  target: new THREE.Vector3(0, 3.6, -1.5),
+  pos: new THREE.Vector3(-15, 30, 50),
+  target: new THREE.Vector3(-1.0, 3.8, -0.5),
 };
 
 const OVERVIEW_MOBILE = {
-  pos: new THREE.Vector3(-18, 35, 54),
-  target: new THREE.Vector3(0, 3.4, -1.5),
+  pos: new THREE.Vector3(-19, 37, 58),
+  target: new THREE.Vector3(-1.0, 3.5, -0.5),
 };
 
 export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
@@ -89,7 +93,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: false,
         alpha: false,
         powerPreference: 'high-performance',
       });
@@ -105,7 +109,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.06;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -141,6 +145,20 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     controls.addEventListener('start', onControlStart);
 
     const world = buildHogwartsWorld(renderer);
+
+    // Post-processing stack: MSAA HalfFloat target -> RenderPass -> UnrealBloomPass -> OutputPass
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rt = new THREE.WebGLRenderTarget(Math.max(1, Math.floor(width * dpr)), Math.max(1, Math.floor(height * dpr)), {
+      type: THREE.HalfFloatType,
+      samples: 4,
+    });
+    const composer = new EffectComposer(renderer, rt);
+    composer.setPixelRatio(dpr);
+    composer.setSize(width, height);
+    composer.addPass(new RenderPass(world.scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.4, 0.55, 0.76);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
 
     // Raycaster for direct 3D landmark click/tap (ignoring orbit drags > 6px)
     const raycaster = new THREE.Raycaster();
@@ -182,6 +200,8 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
       camera.fov = w < 640 ? 45 : 38;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
 
@@ -208,7 +228,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
 
       controls.update();
       world.update(elapsed, dt);
-      renderer.render(world.scene, camera);
+      composer.render();
 
       // Project all 10 fine-gold diamond beacons from 3D world coords to crisp screen coords
       const w = container.clientWidth;
@@ -240,6 +260,8 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
+      composer.dispose();
+      rt.dispose();
       world.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
