@@ -4641,3 +4641,34 @@ button {
     max-height: 48dvh;
   }
 }
+
+
+/* Keep the live exploration dialogue low enough that the tall portrait's face stays clear. */
+.hl-explore-stage .hl-story-panel--theatrical,
+.hl-explore-stage .hl-story-panel--theatrical > .hl-notched__body {
+  max-height: min(34dvh, 310px);
+}
+
+.hl-explore-stage .hl-three-track-log {
+  max-height: min(14dvh, 120px);
+}
+
+.hl-explore-stage .hl-choice-btn > .hl-notched__body {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+@media (max-width: 640px) {
+  .hl-explore-stage .hl-story-panel--theatrical,
+  .hl-explore-stage .hl-story-panel--theatrical > .hl-notched__body {
+    max-height: min(36dvh, 300px);
+  }
+
+  .hl-explore-stage .hl-three-track-log {
+    max-height: min(12dvh, 96px);
+  }
+
+  .hl-explore-stage .hl-choice-list {
+    gap: 5px;
+  }
+}
