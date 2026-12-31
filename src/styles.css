@@ -3487,3 +3487,299 @@ button {
     gap: 12px 24px;
   }
 }
+
+
+/* ==========================================================================
+   DE-BOXIFIED AIRY EDITORIAL DOSSIER & HERALDIC SVG CRESTS (V6 POLISH)
+   ========================================================================== */
+
+.hl-crest-hero-svg {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.72));
+}
+
+.hl-points-diamond {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 2px;
+  border-bottom: 1px solid rgba(201, 169, 110, 0.42);
+}
+
+.hl-points-diamond__num {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--hl-gold-hi);
+  line-height: 1;
+}
+
+.hl-points-diamond__label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--hl-muted);
+}
+
+.hl-editorial-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hl-editorial-label {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: var(--hl-gold);
+}
+
+/* Open Bottom-Hairline Calligraphy Name Field (ZERO rectangular box!) */
+.hl-name-line-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hl-name-line-wrap {
+  position: relative;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(201, 169, 110, 0.34);
+  transition: border-color 0.2s ease;
+}
+
+.hl-name-line-wrap:focus-within {
+  border-bottom-color: var(--hl-gold-hi);
+}
+
+.hl-calligraphy-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #f7f2e7;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  outline: none;
+  padding: 2px 0;
+}
+
+.hl-calligraphy-input::placeholder {
+  color: rgba(142, 154, 166, 0.42);
+}
+
+.hl-name-line-pip {
+  position: absolute;
+  left: 50%;
+  bottom: -3.5px;
+  width: 6px;
+  height: 6px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--hl-gold);
+  box-shadow: 0 0 10px rgba(232, 208, 156, 0.65);
+}
+
+/* Borderless Editorial Typographic Rows */
+.hl-editorial-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.hl-editorial-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(201, 169, 110, 0.14);
+}
+
+.hl-editorial-row__label {
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  color: var(--hl-muted);
+  white-space: nowrap;
+}
+
+.hl-typo-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hl-typo-dot {
+  color: rgba(201, 169, 110, 0.34);
+  font-size: 0.85rem;
+  user-select: none;
+}
+
+.hl-typo-opt {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 4px 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  letter-spacing: 0.06em;
+  color: rgba(142, 154, 166, 0.78);
+  transition: color 0.18s ease;
+}
+
+.hl-typo-opt:hover {
+  color: var(--hl-ivory);
+}
+
+.hl-typo-opt--active {
+  color: #fff8e8;
+  font-weight: 600;
+}
+
+.hl-typo-opt--active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--hl-gold-hi), transparent);
+  box-shadow: 0 0 10px rgba(232, 208, 156, 0.6);
+}
+
+.hl-typo-opt__star {
+  font-size: 0.65rem;
+  color: var(--hl-gold-hi);
+}
+
+/* Sculptural House Banners — Borderless radial jewel glow when idle, NotchedFrame ONLY on selected! */
+.hl-house-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hl-house-banners {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.hl-banner-slot {
+  border: none;
+  padding: 0;
+  background: transparent;
+  width: 100%;
+  text-align: center;
+}
+
+.hl-banner-slot--idle {
+  border-radius: 2px;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+  opacity: 0.76;
+}
+
+.hl-banner-slot--idle:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.hl-banner-inner {
+  padding: 14px 8px 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: radial-gradient(ellipse at 50% 24%, color-mix(in srgb, var(--banner-glow) 34%, transparent) 0%, rgba(11, 18, 25, 0.35) 74%);
+  transition: background 0.2s ease;
+}
+
+.hl-banner-inner--selected {
+  background:
+    linear-gradient(180deg, rgba(232, 208, 156, 0.08) 0%, transparent 45%),
+    radial-gradient(ellipse at 50% 22%, color-mix(in srgb, var(--banner-glow) 56%, transparent) 0%, rgba(11, 18, 25, 0.72) 80%);
+}
+
+.hl-banner-inner strong {
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  color: var(--hl-ivory);
+}
+
+.hl-banner-inner span {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--hl-muted);
+}
+
+.hl-banner-inner--selected strong {
+  color: #fff8e8;
+}
+
+.hl-banner-inner--selected span {
+  color: var(--hl-gold-hi);
+}
+
+/* Open Breathable Step 2 Allocation List (NO heavy outer container box!) */
+.hl-open-stepper-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.hl-open-stepper-row {
+  display: grid;
+  grid-template-columns: 84px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 2px;
+  border-bottom: 1px solid rgba(201, 169, 110, 0.13);
+}
+
+.hl-open-stepper-row:last-child {
+  border-bottom: none;
+}
+
+.hl-back-link {
+  border: none;
+  background: transparent;
+  padding: 0 10px 0 2px;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  color: var(--hl-muted);
+  white-space: nowrap;
+}
+
+.hl-back-link:hover {
+  color: var(--hl-gold-hi);
+}
+
+.hl-item-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hl-item-title-inline {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+}
+
+@media (min-width: 1024px) {
+  .hl-house-banners {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .hl-dossier-form-col {
+    max-width: 640px;
+  }
+}

@@ -13,7 +13,7 @@ import {
   StudentDossier,
   calcRemainingPoints,
 } from '../deck/dossierStore';
-import { NotchedFrame, SacredGeometryBg, MarbleBar } from '../components/ArcaneUi';
+import { NotchedFrame, SacredGeometryBg, MarbleBar, HouseCrestSvg } from '../components/ArcaneUi';
 import { deckAudio } from '../deck/audio';
 
 interface DossierCardProps {
@@ -68,7 +68,7 @@ export const DossierCard: React.FC<DossierCardProps> = ({ initialDossier, onConf
 
   return (
     <div className="hl-page hl-dossier-page">
-      {/* Subtle full-bleed atmospheric backdrop */}
+      {/* Subtle atmospheric backdrop */}
       <div className="hl-bg-layer" aria-hidden="true">
         <img src="/assets/dossier_owl_art.webp" alt="" className="hl-bg-layer__art" />
         <div className="hl-bg-layer__scrim" />
@@ -107,15 +107,12 @@ export const DossierCard: React.FC<DossierCardProps> = ({ initialDossier, onConf
 
       {/* Main Split Workspace */}
       <main className="hl-dossier-grid">
-        {/* Desktop Left Showcase Column: House Crest inside Sacred Geometry Rings */}
+        {/* Desktop Left Showcase Column: Bespoke SVG House Crest inside Sacred Geometry Rings */}
         <aside className="hl-dossier-showcase">
           <div className="hl-crest-medallion-wrap">
             <SacredGeometryBg size={340} className="hl-crest-medallion__geo" />
-            <div
-              className="hl-crest-medallion"
-              style={{ borderColor: activeHouse.accent, boxShadow: `0 0 42px ${activeHouse.bg}aa` }}
-            >
-              <span className="hl-crest-medallion__icon">{activeHouse.crest}</span>
+            <div className="hl-crest-hero-svg">
+              <HouseCrestSvg houseId={activeHouse.id} size={118} />
             </div>
           </div>
 
@@ -134,168 +131,201 @@ export const DossierCard: React.FC<DossierCardProps> = ({ initialDossier, onConf
             {ATTR_META.slice(0, 3).map((a) => (
               <div key={a.key} className="hl-mini-stat-row">
                 <span className="hl-mini-stat-row__label">{a.label}</span>
-                <MarbleBar value={dossier.attrs[a.key]} max={10} accent="ivory" />
+                <MarbleBar value={dossier.attrs[a.key]} max={10} accent={dossier.attrs[a.key] > 5 ? 'gold' : 'ivory'} />
                 <span className="hl-mini-stat-row__val">{dossier.attrs[a.key]}</span>
               </div>
             ))}
           </div>
         </aside>
 
-        {/* Right / Mobile Primary Interactive Column */}
+        {/* Right / Mobile Primary Airy Editorial Column */}
         <section className="hl-dossier-form-col">
           <div className="hl-section-heading">
             <div>
               <div className="hl-eyebrow">STUDENT RECORD · 1991</div>
               <h2>{step === 1 ? '填写新生档案' : '初始培养分配'}</h2>
             </div>
-            <div className="hl-points-badge" title="剩余可分配点数">
-              <span className="hl-points-badge__num">{remaining}</span>
-              <span className="hl-points-badge__label">剩余点数</span>
+
+            {/* Iconic Diamond-Trimmed Points Counter (no heavy box!) */}
+            <div className="hl-points-diamond" title="剩余可分配点数">
+              <span className="hl-points-diamond__num">{remaining}</span>
+              <span className="hl-points-diamond__label">剩余点数</span>
             </div>
           </div>
 
           {step === 1 ? (
-            <div className="hl-form-stack">
-              {/* Name Input */}
-              <NotchedFrame className="hl-field-card">
-                <label className="hl-field-label" htmlFor="student-name">姓名</label>
-                <input
-                  id="student-name"
-                  type="text"
-                  className="hl-text-input"
-                  value={dossier.name}
-                  maxLength={12}
-                  placeholder="输入你的名字（例如：林雾）"
-                  onChange={(e) => setDossier((prev) => ({ ...prev, name: e.target.value }))}
-                />
-              </NotchedFrame>
-
-              {/* Segmented Hairline Toggles: Gender + Blood */}
-              <div className="hl-two-col">
-                <div className="hl-seg-group">
-                  <div className="hl-field-label">性别</div>
-                  <div className="hl-seg-row">
-                    {GENDERS.map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        className={`hl-seg-btn ${dossier.gender === g ? 'hl-seg-btn--active' : ''}`}
-                        onClick={() => {
-                          deckAudio.playChime(500);
-                          setDossier((prev) => ({ ...prev, gender: g }));
-                        }}
-                      >
-                        {g}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="hl-seg-group">
-                  <div className="hl-field-label">血统</div>
-                  <div className="hl-seg-row">
-                    {BLOODS.map((b) => (
-                      <button
-                        key={b}
-                        type="button"
-                        className={`hl-seg-btn ${dossier.blood === b ? 'hl-seg-btn--active' : ''}`}
-                        onClick={() => {
-                          deckAudio.playChime(520);
-                          setDossier((prev) => ({ ...prev, blood: b }));
-                        }}
-                      >
-                        {b}
-                      </button>
-                    ))}
-                  </div>
+            <div className="hl-editorial-stack">
+              {/* Open Calligraphy Name Input (ZERO rectangular box!) */}
+              <div className="hl-name-line-group">
+                <label className="hl-editorial-label" htmlFor="student-name">姓名 · NAME</label>
+                <div className="hl-name-line-wrap">
+                  <input
+                    id="student-name"
+                    type="text"
+                    className="hl-calligraphy-input"
+                    value={dossier.name}
+                    maxLength={12}
+                    placeholder="林雾"
+                    onChange={(e) => setDossier((prev) => ({ ...prev, name: e.target.value }))}
+                  />
+                  <span className="hl-name-line-pip" aria-hidden="true" />
                 </div>
               </div>
 
-              {/* Origin + Conditional Canon Knowledge */}
-              <div className="hl-two-col">
-                <div className="hl-seg-group">
-                  <div className="hl-field-label">出身</div>
-                  <div className="hl-seg-row">
-                    {ORIGINS.map((o) => (
-                      <button
-                        key={o}
-                        type="button"
-                        className={`hl-seg-btn ${dossier.origin === o ? 'hl-seg-btn--active' : ''}`}
-                        onClick={() => {
-                          deckAudio.playChime(540);
-                          setDossier((prev) => ({
-                            ...prev,
-                            origin: o,
-                            canonKnowledge: o === '原住民' ? '一无所知' : prev.canonKnowledge === '一无所知' ? '大致了解' : prev.canonKnowledge,
-                          }));
-                        }}
-                      >
-                        {o}
-                      </button>
+              {/* Borderless Editorial Typographic Rows (Gender / Blood / Origin / Canon Knowledge) */}
+              <div className="hl-editorial-rows">
+                <div className="hl-editorial-row">
+                  <span className="hl-editorial-row__label">性别</span>
+                  <div className="hl-typo-options">
+                    {GENDERS.map((g, idx) => (
+                      <React.Fragment key={g}>
+                        {idx > 0 && <span className="hl-typo-dot" aria-hidden="true">·</span>}
+                        <button
+                          type="button"
+                          className={`hl-typo-opt ${dossier.gender === g ? 'hl-typo-opt--active' : ''}`}
+                          onClick={() => {
+                            deckAudio.playChime(500);
+                            setDossier((prev) => ({ ...prev, gender: g }));
+                          }}
+                        >
+                          {dossier.gender === g && <span className="hl-typo-opt__star">✦</span>}
+                          <span>{g}</span>
+                        </button>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="hl-editorial-row">
+                  <span className="hl-editorial-row__label">血统</span>
+                  <div className="hl-typo-options">
+                    {BLOODS.map((b, idx) => (
+                      <React.Fragment key={b}>
+                        {idx > 0 && <span className="hl-typo-dot" aria-hidden="true">·</span>}
+                        <button
+                          type="button"
+                          className={`hl-typo-opt ${dossier.blood === b ? 'hl-typo-opt--active' : ''}`}
+                          onClick={() => {
+                            deckAudio.playChime(520);
+                            setDossier((prev) => ({ ...prev, blood: b }));
+                          }}
+                        >
+                          {dossier.blood === b && <span className="hl-typo-opt__star">✦</span>}
+                          <span>{b}</span>
+                        </button>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="hl-editorial-row">
+                  <span className="hl-editorial-row__label">出身</span>
+                  <div className="hl-typo-options">
+                    {ORIGINS.map((o, idx) => (
+                      <React.Fragment key={o}>
+                        {idx > 0 && <span className="hl-typo-dot" aria-hidden="true">·</span>}
+                        <button
+                          type="button"
+                          className={`hl-typo-opt ${dossier.origin === o ? 'hl-typo-opt--active' : ''}`}
+                          onClick={() => {
+                            deckAudio.playChime(540);
+                            setDossier((prev) => ({
+                              ...prev,
+                              origin: o,
+                              canonKnowledge: o === '原住民' ? '一无所知' : prev.canonKnowledge === '一无所知' ? '大致了解' : prev.canonKnowledge,
+                            }));
+                          }}
+                        >
+                          {dossier.origin === o && <span className="hl-typo-opt__star">✦</span>}
+                          <span>{o}</span>
+                        </button>
+                      </React.Fragment>
                     ))}
                   </div>
                 </div>
 
                 {dossier.origin === '穿越者' && (
-                  <div className="hl-seg-group">
-                    <div className="hl-field-label">原著知识</div>
-                    <div className="hl-seg-row">
-                      {CANON_LEVELS.map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          className={`hl-seg-btn ${dossier.canonKnowledge === c ? 'hl-seg-btn--active' : ''}`}
-                          onClick={() => {
-                            deckAudio.playChime(560);
-                            setDossier((prev) => ({ ...prev, canonKnowledge: c }));
-                          }}
-                        >
-                          {c}
-                        </button>
+                  <div className="hl-editorial-row">
+                    <span className="hl-editorial-row__label">原著知识</span>
+                    <div className="hl-typo-options">
+                      {CANON_LEVELS.map((c, idx) => (
+                        <React.Fragment key={c}>
+                          {idx > 0 && <span className="hl-typo-dot" aria-hidden="true">·</span>}
+                          <button
+                            type="button"
+                            className={`hl-typo-opt ${dossier.canonKnowledge === c ? 'hl-typo-opt--active' : ''}`}
+                            onClick={() => {
+                              deckAudio.playChime(560);
+                              setDossier((prev) => ({ ...prev, canonKnowledge: c }));
+                            }}
+                          >
+                            {dossier.canonKnowledge === c && <span className="hl-typo-opt__star">✦</span>}
+                            <span>{c}</span>
+                          </button>
+                        </React.Fragment>
                       ))}
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* 4 Stepped-Corner House Cards */}
-              <div className="hl-seg-group">
+              {/* Sculptural House Banners — borderless radial jewel glow when idle, ONLY selected House gets NotchedFrame! */}
+              <div className="hl-house-section">
                 <div className="hl-field-label-row">
-                  <span className="hl-field-label">意向学院</span>
+                  <span className="hl-editorial-label">意向学院 · HOUSE</span>
                   <span className="hl-muted-note">由你决定</span>
                 </div>
-                <div className="hl-house-grid">
+
+                <div className="hl-house-banners">
                   {HOUSE_CARDS.map((h) => {
                     const selected = dossier.houseId === h.id;
+                    const content = (
+                      <div
+                        className={`hl-banner-inner ${selected ? 'hl-banner-inner--selected' : ''}`}
+                        style={{ ['--banner-glow' as string]: h.bg }}
+                      >
+                        <HouseCrestSvg houseId={h.id} size={46} />
+                        <strong>{h.name}</strong>
+                        <span>{h.motto}</span>
+                      </div>
+                    );
+
+                    if (selected) {
+                      return (
+                        <NotchedFrame
+                          key={h.id}
+                          as="button"
+                          active
+                          accentColor={h.accent}
+                          className="hl-banner-slot hl-banner-slot--selected"
+                          onClick={() => {
+                            deckAudio.playChime(600);
+                            setDossier((prev) => ({ ...prev, houseId: h.id }));
+                          }}
+                        >
+                          {content}
+                        </NotchedFrame>
+                      );
+                    }
+
                     return (
-                      <NotchedFrame
+                      <button
                         key={h.id}
-                        as="button"
-                        active={selected}
-                        accentColor={h.accent}
-                        className="hl-house-card"
+                        type="button"
+                        className="hl-banner-slot hl-banner-slot--idle"
                         onClick={() => {
                           deckAudio.playChime(600);
                           setDossier((prev) => ({ ...prev, houseId: h.id }));
                         }}
                       >
-                        <div className="hl-house-card__inner">
-                          <span className="hl-house-card__crest" style={{ background: h.bg, borderColor: h.accent }}>
-                            {h.crest}
-                          </span>
-                          <div className="hl-house-card__text">
-                            <strong>{h.name}</strong>
-                            <span>{h.motto}</span>
-                          </div>
-                          {selected && <span className="hl-house-card__check" aria-label="已选择">✦</span>}
-                        </div>
-                      </NotchedFrame>
+                        {content}
+                      </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Step 1 Footer Actions */}
+              {/* Single Precious Primary Stepped-Corner CTA */}
               <div className="hl-dossier-actions">
                 <NotchedFrame
                   as="button"
@@ -315,7 +345,7 @@ export const DossierCard: React.FC<DossierCardProps> = ({ initialDossier, onConf
               </div>
             </div>
           ) : (
-            <div className="hl-form-stack">
+            <div className="hl-editorial-stack">
               {/* Hairline Sub-tabs for 7 Attributes vs 6 Skills */}
               <div className="hl-subtabs">
                 <button
@@ -334,13 +364,13 @@ export const DossierCard: React.FC<DossierCardProps> = ({ initialDossier, onConf
                 </button>
               </div>
 
-              <NotchedFrame className="hl-stepper-panel">
-                {cultTab === 'attrs' ? (
-                  <div className="hl-stepper-list">
-                    {ATTR_META.map((a) => {
+              {/* Open, Breathable Allocation List (NO heavy outer rectangular box!) */}
+              <div className="hl-open-stepper-list">
+                {cultTab === 'attrs'
+                  ? ATTR_META.map((a) => {
                       const val = dossier.attrs[a.key];
                       return (
-                        <div key={a.key} className="hl-stepper-row">
+                        <div key={a.key} className="hl-open-stepper-row">
                           <div className="hl-stepper-row__name">
                             <strong>{a.label}</strong>
                             <span>{val} / 10</span>
@@ -368,14 +398,11 @@ export const DossierCard: React.FC<DossierCardProps> = ({ initialDossier, onConf
                           </div>
                         </div>
                       );
-                    })}
-                  </div>
-                ) : (
-                  <div className="hl-stepper-list">
-                    {SKILL_META.map((s) => {
+                    })
+                  : SKILL_META.map((s) => {
                       const lvl = dossier.skills[s.key];
                       return (
-                        <div key={s.key} className="hl-stepper-row">
+                        <div key={s.key} className="hl-open-stepper-row">
                           <div className="hl-stepper-row__name">
                             <strong>{s.label}</strong>
                             <span>{SKILL_LEVEL_LABELS[lvl]}</span>
@@ -404,13 +431,11 @@ export const DossierCard: React.FC<DossierCardProps> = ({ initialDossier, onConf
                         </div>
                       );
                     })}
-                  </div>
-                )}
-              </NotchedFrame>
+              </div>
 
               {/* Step 2 Footer Actions */}
               <div className="hl-dossier-actions hl-dossier-actions--row">
-                <button type="button" className="hl-ghost-hairline" onClick={() => setStep(1)}>
+                <button type="button" className="hl-back-link" onClick={() => setStep(1)}>
                   ← 返回身份
                 </button>
                 <NotchedFrame

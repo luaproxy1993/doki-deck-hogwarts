@@ -7,7 +7,7 @@ import {
   SKILL_LEVEL_LABELS,
   SKILL_META,
 } from '../deck/dossierStore';
-import { NotchedFrame, SacredGeometryBg, MarbleBar } from '../components/ArcaneUi';
+import { NotchedFrame, SacredGeometryBg, MarbleBar, HouseCrestSvg, ScrollGlyphSvg } from '../components/ArcaneUi';
 import { deckAudio } from '../deck/audio';
 
 interface HomeSceneCardProps {
@@ -299,7 +299,7 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
               className="hl-objective-toast"
               onClick={() => openLetterModal(0)}
             >
-              <span className="hl-objective-toast__icon">📜</span>
+              <span className="hl-objective-toast__icon"><ScrollGlyphSvg size={20} /></span>
               <div className="hl-objective-toast__text">
                 <small>入学来信 · 1991</small>
                 <strong>翻阅录取信与书单</strong>
@@ -355,8 +355,8 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
           <div className="hl-archive-hero">
             <div className="hl-crest-medallion-wrap hl-crest-medallion-wrap--sm">
               <SacredGeometryBg size={210} className="hl-crest-medallion__geo" />
-              <div className="hl-crest-medallion hl-crest-medallion--sm" style={{ borderColor: house.accent }}>
-                <span className="hl-crest-medallion__icon">{house.crest}</span>
+              <div className="hl-crest-hero-svg">
+                <HouseCrestSvg houseId={house.id} size={78} />
               </div>
             </div>
             <div className="hl-archive-id">
@@ -381,7 +381,7 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
               onClick={() => openLetterModal(0)}
             >
               <div className="hl-item-row__main">
-                <strong>📜 霍格沃茨录取通知书</strong>
+                <strong className="hl-item-title-inline"><ScrollGlyphSvg size={16} /> 霍格沃茨录取通知书</strong>
                 <span>含一年级书单与海格 7 月 31 日上门便条</span>
               </div>
               <span className="hl-choice-bar__tag">点击翻阅</span>
