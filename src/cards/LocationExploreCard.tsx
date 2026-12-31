@@ -4,6 +4,15 @@ import { HOUSE_CARDS, StudentDossier } from '../deck/dossierStore';
 import { NotchedFrame } from '../components/ArcaneUi';
 import { NpcStage } from '../components/NpcStage';
 import { NpcDef } from '../data/hogwartsLore';
+import {
+  DIAGON_SHOP_ITEMS,
+  DiagonItemKey,
+  ProgressionState,
+  STAGE3_LOCATIONS,
+  STAGE_META,
+  detectAcquiredDiagonItem,
+  hasAllDiagonItems,
+} from '../data/progression';
 import { deckAudio } from '../deck/audio';
 
 export interface ExploreTrack {
@@ -33,6 +42,9 @@ interface ExploreStats {
 interface LocationExploreCardProps {
   locationId: string;
   dossier: StudentDossier;
+  progression: ProgressionState;
+  onUpdateProgression: (updater: (prev: ProgressionState) => ProgressionState) => void;
+  onTravelToLocation: (locId: string) => void;
   onBackToMap: () => void;
   onBackToHome: () => void;
 }
@@ -79,6 +91,9 @@ function loadStats(dossier: StudentDossier): ExploreStats {
 export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
   locationId,
   dossier,
+  progression,
+  onUpdateProgression,
+  onTravelToLocation,
   onBackToMap,
   onBackToHome,
 }) => {
@@ -112,6 +127,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [playerText, setPlayerText] = useState('');
+  const [unlockToast, setUnlockToast] = useState<string | null>(null);
   const logRef = useRef<HTMLDivElement | null>(null);
   const enterRequestedRef = useRef<string | null>(null);
 
@@ -122,6 +138,25 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
       // ignore
     }
   }, [stats]);
+
+  // Track visited locations & Stage 3 -> Stage 4 outer/restricted unlock
+  useEffect(() => {
+    onUpdateProgression((prev) => {
+      const visited = prev.visitedLocations.includes(loc.id)
+        ? prev.visitedLocations
+        : [...prev.visitedLocations, loc.id];
+      let nextStage = prev.storyStage;
+      if (prev.storyStage === 3) {
+        const stage3Visited = visited.filter((id) => (STAGE3_LOCATIONS as readonly string[]).includes(id));
+        if (visited.includes('hagrid_hut') || stage3Visited.length >= 2) {
+          nextStage = 4;
+          setUnlockToast('秘境已开启！打人柳、禁林边缘与霍格莫德村已解锁');
+        }
+      }
+      if (visited === prev.visitedLocations && nextStage === prev.storyStage) return prev;
+      return { ...prev, visitedLocations: visited, storyStage: nextStage };
+    });
+  }, [loc.id]);
 
   // Smooth scroll to latest beat
   useEffect(() => {
@@ -159,6 +194,9 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
             canonKnowledge: dossier.canonKnowledge,
           },
           stats,
+          storyStage: progression.storyStage,
+          calendarDate: STAGE_META[progression.storyStage].date,
+          inventory: progression.inventory,
           history: recentHistory,
         }),
       });
@@ -308,10 +346,50 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
         </div>
       </header>
 
+      {/* Golden Unlock Notification Toast */}
+      {unlockToast && (
+        <div className="hl-unlock-toast" role="status">
+          <span className="hl-diamond hl-diamond--sm" />
+          <span>{unlockToast}</span>
+          <button type="button" className="hl-unlock-toast__close" onClick={() => setUnlockToast(null)} aria-label="关闭提示">×</button>
+        </div>
+      )}
+
       {/* Main Theatrical Exploration Stage */}
       <main className="hl-home-main">
         <section className="hl-story-stage hl-explore-stage">
           <div className="hl-story-spacer" />
+
+          {/* Stage 1 -> Stage 2 Milestone Banner: All 3 Diagon Alley Items Acquired */}
+          {loc.id === 'diagon_alley' && hasAllDiagonItems(progression.inventory) && progression.storyStage < 2 && (
+            <button
+              type="button"
+              className="hl-milestone-cta"
+              onClick={() => {
+                deckAudio.playFanfare();
+                onUpdateProgression((prev) => ({ ...prev, storyStage: 2 }));
+                onTravelToLocation('boathouse');
+              }}
+            >
+              <span className="hl-diamond hl-diamond--sm" />
+              <span>采购齐备 · 9 月 1 日登上霍格沃茨特快，渡过黑湖 →</span>
+            </button>
+          )}
+
+          {/* Stage 2 Boathouse -> Great Hall Milestone Banner */}
+          {loc.id === 'boathouse' && progression.storyStage === 2 && progression.boathouseCompleted && (
+            <button
+              type="button"
+              className="hl-milestone-cta"
+              onClick={() => {
+                deckAudio.playFanfare();
+                onTravelToLocation('great_hall');
+              }}
+            >
+              <span className="hl-diamond hl-diamond--sm" />
+              <span>沿提灯石阶步入大礼堂 · 参加分院仪式 →</span>
+            </button>
+          )}
 
           <NotchedFrame className="hl-story-panel hl-story-panel--theatrical" active>
             <div className="hl-story-panel__head">
@@ -324,6 +402,36 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
                 <span className="hl-cont-pill hl-cont-pill--live">DeepSeek 实时</span>
               </div>
             </div>
+
+            {/* Diagon Alley Year-1 Shopping Checklist Bar */}
+            {loc.id === 'diagon_alley' && (
+              <div className="hl-diagon-checklist" aria-label="一年级入学采购清单">
+                <span className="hl-diagon-checklist__label">入学采购清单</span>
+                <div className="hl-diagon-checklist__items">
+                  {DIAGON_SHOP_ITEMS.map((item) => {
+                    const owned = progression.inventory[item.key];
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        disabled={owned || loading}
+                        className={owned ? 'hl-shop-chip hl-shop-chip--done' : 'hl-shop-chip'}
+                        title={owned ? `已购入${item.label}（${item.shop}）` : `点击前往${item.shop}购置${item.label}`}
+                        onClick={() => {
+                          if (owned || loading) return;
+                          deckAudio.playChime(560);
+                          void callRoleplay('turn', item.quickPrompt);
+                        }}
+                      >
+                        <span className="hl-shop-chip__mark">{owned ? '✓' : '◇'}</span>
+                        <span>{item.label}</span>
+                        <span className="hl-shop-chip__shop">{item.shop}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Scrollable Live DeepSeek Three-Track Log */}
             <div className="hl-three-track-log" ref={logRef}>

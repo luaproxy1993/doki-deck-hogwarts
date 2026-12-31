@@ -13,13 +13,16 @@ import {
 import { NotchedFrame, SacredGeometryBg, MarbleBar, HouseCrestSvg, ScrollGlyphSvg } from '../components/ArcaneUi';
 import { deckAudio } from '../deck/audio';
 import { HogwartsMap3D } from '../components/HogwartsMap3D';
+import { ProgressionState } from '../data/progression';
 
 
 interface HomeSceneCardProps {
   state: HomeActState;
+  progression: ProgressionState;
   initialTab?: 'story' | 'archive' | 'schedule' | 'map';
   onUpdate: (updater: (prev: HomeActState) => HomeActState) => void;
   onExploreLocation: (locationId: string) => void;
+  onAdvanceToDiagonAlley: () => void;
   onEnterCastleDeck: (targetCard?: 'narrative' | 'potions' | 'duel' | 'dorm' | 'forest') => void;
   onResetAll: () => void;
 }
@@ -62,9 +65,11 @@ const MAP_NODES = [
 
 export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
   state,
+  progression,
   initialTab = 'story',
   onUpdate,
   onExploreLocation,
+  onAdvanceToDiagonAlley,
   onEnterCastleDeck,
   onResetAll,
 }) => {
@@ -498,11 +503,11 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
     }
 
     finalChoices.push({
-      label: '拎起录取信与行囊，随海格出发前往对角巷',
-      tag: '第一幕完 · 启程',
+      label: '跟随海格前往对角巷 · 购置入学物品',
+      tag: '解锁对角巷',
       run: () => {
         deckAudio.playFanfare();
-        setChapterDoneModal(true);
+        onAdvanceToDiagonAlley();
       },
     });
 
@@ -883,6 +888,7 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
         {/* TAB 4: 3D HOGWARTS & GROUNDS INTERACTIVE MAP */}
         {tab === 'map' && (
           <HogwartsMap3D
+              progression={progression}
             onTravelToLocation={(locId: string) => {
               onExploreLocation(locId);
             }}
@@ -1002,8 +1008,8 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
                 {dossier.name} 已收好录取通知书，在海格的带领下迈出家门。接下来可直接体验霍格沃茨城堡五张联动玩法卡组（魔药、决斗、禁林、宿舍地图与剧情回响）。
               </p>
               <div className="hl-done-modal__actions">
-                <NotchedFrame as="button" className="hl-cta-btn" onClick={onEnterCastleDeck} active>
-                  <span>进入霍格沃茨五卡组</span>
+                <NotchedFrame as="button" className="hl-cta-btn" onClick={onAdvanceToDiagonAlley} active>
+                  <span>跟随海格前往对角巷 · 购置入学物品</span>
                 </NotchedFrame>
                 <button type="button" className="hl-text-link" onClick={() => setChapterDoneModal(false)}>
                   留在玄关继续翻看档案

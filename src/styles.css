@@ -4672,3 +4672,191 @@ button {
     gap: 5px;
   }
 }
+
+
+/* ==========================================================================
+   PROGRESSIVE STORY & LOCATION UNLOCK SYSTEM
+   ========================================================================== */
+
+.hl-map3d-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hl-map3d-preview {
+  opacity: 0.72;
+  font-size: 0.72rem;
+}
+
+.hl-map3d-preview--on {
+  border-color: rgba(120, 212, 174, 0.55) !important;
+  color: #a6ebd0 !important;
+  background: rgba(34, 118, 86, 0.24) !important;
+}
+
+.hl-map3d-pill--locked {
+  opacity: 0.62;
+  border-color: rgba(140, 150, 164, 0.34) !important;
+  color: #9ba5b3 !important;
+}
+
+.hl-map3d-beacon--locked .hl-map3d-beacon__label {
+  color: #9ca5b4;
+  border-color: rgba(130, 140, 154, 0.3);
+  background: rgba(12, 18, 26, 0.74);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hl-map3d-lock-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--hl-gold-hi);
+  border: 1px solid rgba(201, 169, 110, 0.38);
+  background: rgba(201, 169, 110, 0.08);
+}
+
+.hl-map3d-lock-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.hl-map3d-travel-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: rgba(140, 150, 164, 0.35);
+  color: #a2acb8;
+  background: rgba(18, 24, 32, 0.68);
+}
+
+/* Diagon Alley Inline Shopping Checklist */
+.hl-diagon-checklist {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 5px 8px;
+  border: 1px solid rgba(201, 169, 110, 0.26);
+  background: rgba(201, 169, 110, 0.06);
+}
+
+.hl-diagon-checklist__label {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--hl-gold-hi);
+  white-space: nowrap;
+}
+
+.hl-diagon-checklist__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hl-shop-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  color: var(--hl-ivory);
+  border: 1px solid rgba(201, 169, 110, 0.36);
+  background: rgba(14, 22, 30, 0.76);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.hl-shop-chip:hover:not(:disabled) {
+  border-color: var(--hl-gold-hi);
+  background: rgba(201, 169, 110, 0.16);
+}
+
+.hl-shop-chip--done {
+  border-color: rgba(120, 212, 174, 0.5);
+  color: #a6ebd0;
+  background: rgba(42, 148, 108, 0.16);
+  cursor: default;
+}
+
+.hl-shop-chip__mark {
+  font-size: 0.72rem;
+  color: var(--hl-gold-hi);
+}
+
+.hl-shop-chip--done .hl-shop-chip__mark {
+  color: #7ee3b8;
+}
+
+.hl-shop-chip__shop {
+  font-size: 0.64rem;
+  color: var(--hl-muted);
+}
+
+@media (max-width: 640px) {
+  .hl-shop-chip__shop {
+    display: none;
+  }
+}
+
+/* Golden Milestone Transition CTA Banner */
+.hl-milestone-cta {
+  position: relative;
+  z-index: 12;
+  width: min(100%, 740px);
+  margin-bottom: 8px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  letter-spacing: 0.06em;
+  color: #fff3d1;
+  border: 1px solid rgba(232, 208, 156, 0.72);
+  background: linear-gradient(90deg, rgba(38, 28, 14, 0.92), rgba(62, 45, 20, 0.94), rgba(38, 28, 14, 0.92));
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 16px rgba(201, 169, 110, 0.24);
+  cursor: pointer;
+}
+
+.hl-milestone-cta:hover {
+  border-color: #fff2cc;
+  background: linear-gradient(90deg, rgba(52, 38, 18, 0.95), rgba(78, 56, 24, 0.96), rgba(52, 38, 18, 0.95));
+}
+
+/* Golden Unlock Notification Toast */
+.hl-unlock-toast {
+  position: fixed;
+  top: calc(var(--hl-topbar-h, 50px) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92vw, 560px);
+  padding: 8px 14px;
+  font-size: 0.78rem;
+  color: #fff2cc;
+  border: 1px solid rgba(232, 208, 156, 0.58);
+  background: rgba(14, 21, 29, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+.hl-unlock-toast__close {
+  border: none;
+  background: transparent;
+  color: var(--hl-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}

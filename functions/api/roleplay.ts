@@ -143,6 +143,9 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
       canonKnowledge?: string;
     };
     stats?: { galleons?: number; courage?: number; wisdom?: number };
+    storyStage?: number;
+    calendarDate?: string;
+    inventory?: { wand?: boolean; textbooks?: boolean; robes?: boolean };
     history?: { role: string; text: string }[];
   };
 
@@ -160,6 +163,23 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
   const dossier = body.dossier || {};
   const stats = body.stats || { galleons: 15, courage: 5, wisdom: 5 };
   const recentHistory = Array.isArray(body.history) ? body.history.slice(-8) : [];
+  const storyStage = typeof body.storyStage === 'number' ? body.storyStage : 3;
+  const calendarDate = body.calendarDate || '1991-09-02';
+  const inv = body.inventory || { wand: true, textbooks: true, robes: true };
+
+  const diagonShoppingHint =
+    locationId === 'diagon_alley'
+      ? (() => {
+          const missing: string[] = [];
+          if (!inv.wand) missing.push('魔杖(wand，奥利凡德魔杖店)');
+          if (!inv.textbooks) missing.push('课本(textbooks，丽痕书店)');
+          if (!inv.robes) missing.push('法袍(robes，摩金夫人长袍专卖店)');
+          if (missing.length === 0) {
+            return '【对角巷采购进度】：玩家已买齐魔杖、课本与法袍三件开学必需品！可自然祝福对方 9 月 1 日在国王十字车站九又四分之三站台一路顺风。';
+          }
+          return `【对角巷开学采购清单】：当前尚未购置：${missing.join('、')}。请自然引导玩家完成这些采购（选项中优先给出尚未购置项目的采购行动）。当玩家在本回合明确挑选/买下/拿到其中某一项时，务必在 stateDelta.acquiredItem 中返回对应英文键（"wand" | "textbooks" | "robes"），否则返回 null。`;
+        })()
+      : '';
 
   const systemPrompt = [
     '你是 1991 年《哈利·波特》魔法世界旗舰文字扮演游戏的资深文学导演（SillyTavern 三轨剧场品质）。',
@@ -167,6 +187,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     `【当前环境实景】：${canon.setting}`,
     `【当前在场核心 NPC】：${canon.npcName}（${canon.npcTitle}）`,
     `【硬性约束】：${canon.forbiddenRefs} 一切描写、道具、气味与人物反应必须严格贴合「${canon.name}」，绝不串戏。`,
+    `【当前剧情时间线】：${calendarDate}（第 ${storyStage} 阶段）`,
+    ...(diagonShoppingHint ? [diagonShoppingHint] : []),
     `【玩家档案】：姓名 ${dossier.name || '林雾'}，${dossier.gender || '女'}，${dossier.blood || '混血'}，意向学院 ${dossier.house || '拉文克劳'}，出身 ${dossier.origin || '原住民'}（原著了解：${dossier.canonKnowledge || '一无所知'}）。当前状态：${stats.galleons ?? 15} 加隆、勇气 ${stats.courage ?? 5}、智慧 ${stats.wisdom ?? 5}。`,
     '',
     '【三轨叙事铁律】：',
@@ -177,7 +199,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     '     * ACTION：NPC 的细微肢体动作、眼神停顿、摆弄道具的剧场微动作（25-60字）。',
     '     * SAY：极其自然、地道、像真人开口说话的中文口语对白（严禁播报场景、严禁舞台指示腔、严禁结尾机械发问「你想做什么？」）。',
     '   - choices: 长度为 3 的中文行动选项数组（每条 10-22 字，贴合当前地点与刚才发生的事，有探索欲和分支差异）。',
-    '   - stateDelta: { "galleons": number (-5到+5, 通常0), "courage": number (-1到+2), "wisdom": number (-1到+2) }',
+    '   - stateDelta: { "galleons": number (-7到+5, 通常0), "courage": number (-1到+2), "wisdom": number (-1到+2), "acquiredItem"?: "wand" | "textbooks" | "robes" | null }',
     '2. 全程使用简体中文，文风克制、英伦魔幻、细节丰富。',
   ].join('\n');
 
@@ -257,6 +279,12 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           galleons: Number(parsed.stateDelta?.galleons) || 0,
           courage: Number(parsed.stateDelta?.courage) || 0,
           wisdom: Number(parsed.stateDelta?.wisdom) || 0,
+          acquiredItem:
+            parsed.stateDelta?.acquiredItem === 'wand' ||
+            parsed.stateDelta?.acquiredItem === 'textbooks' ||
+            parsed.stateDelta?.acquiredItem === 'robes'
+              ? parsed.stateDelta.acquiredItem
+              : null,
         },
       }),
       { status: 200, headers: CORS_HEADERS }

@@ -12,6 +12,12 @@ import { DormMapCard } from './cards/DormMapCard';
 import { ForestPuzzleCard } from './cards/ForestPuzzleCard';
 import { HOUSES } from './data/hogwartsLore';
 import {
+  ProgressionState,
+  loadProgressionState,
+  saveProgressionState,
+  resetProgressionState,
+} from './data/progression';
+import {
   HomeActState,
   StudentDossier,
   createInitialHomeActState,
@@ -27,10 +33,15 @@ const DeckShell: React.FC = () => {
   const [exploreLocationId, setExploreLocationId] = useState<string | null>(null);
   const [homeInitialTab, setHomeInitialTab] = useState<'story' | 'archive' | 'schedule' | 'map'>('story');
   const [homeState, setHomeState] = useState<HomeActState>(() => loadHomeActState());
+  const [progression, setProgression] = useState<ProgressionState>(() => loadProgressionState());
 
   useEffect(() => {
     saveHomeActState(homeState);
   }, [homeState]);
+
+  useEffect(() => {
+    saveProgressionState(progression);
+  }, [progression]);
 
   const hasSavedStory = homeState.phase !== 'dossier';
   const house = HOUSES[ledger.player.houseId];
@@ -44,6 +55,9 @@ const DeckShell: React.FC = () => {
         onStartNew={() => {
           const fresh = createInitialHomeActState();
           setHomeState(fresh);
+          setProgression(resetProgressionState());
+          setExploreLocationId(null);
+          setHomeInitialTab('story');
           setCoverDismissed(true);
         }}
       />
@@ -84,8 +98,12 @@ const DeckShell: React.FC = () => {
   if (homeState.phase === 'home' && exploreLocationId) {
     return (
       <LocationExploreCard
+        key={exploreLocationId}
         locationId={exploreLocationId}
         dossier={homeState.dossier}
+        progression={progression}
+        onUpdateProgression={(updater) => setProgression((prev) => updater(prev))}
+        onTravelToLocation={(locId: string) => setExploreLocationId(locId)}
         onBackToMap={() => {
           setExploreLocationId(null);
           setHomeInitialTab('map');
@@ -103,9 +121,17 @@ const DeckShell: React.FC = () => {
       <HomeSceneCard
         key={homeInitialTab}
         state={homeState}
+        progression={progression}
         initialTab={homeInitialTab}
         onUpdate={(updater) => setHomeState((prev) => updater(prev))}
         onExploreLocation={(locId: string) => setExploreLocationId(locId)}
+        onAdvanceToDiagonAlley={() => {
+          setProgression((prev) => ({
+            ...prev,
+            storyStage: prev.storyStage < 1 ? 1 : prev.storyStage,
+          }));
+          setExploreLocationId('diagon_alley');
+        }}
         onEnterCastleDeck={(targetCard) => {
           if (targetCard) setActiveCard(targetCard);
           setHomeState((prev) => ({ ...prev, phase: 'castle' }));
@@ -116,6 +142,7 @@ const DeckShell: React.FC = () => {
           setHomeInitialTab('story');
           const fresh = createInitialHomeActState();
           setHomeState(fresh);
+          setProgression(resetProgressionState());
           setCoverDismissed(false);
         }}
       />
