@@ -220,6 +220,46 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
         }));
       }
 
+      // Diagon Alley Year-1 checklist acquisition (explicit quick-buy, DeepSeek stateDelta, or keyword fallback)
+      if (loc.id === 'diagon_alley' && action === 'turn') {
+        const replyCombined = ((data.tracks || []) as { text?: string }[]).map((t) => t.text || '').join(' ');
+        const rawAcq = delta.acquiredItem;
+        const deltaItem: DiagonItemKey | null =
+          rawAcq === 'wand' || rawAcq === 'textbooks' || rawAcq === 'robes' ? rawAcq : null;
+        const acquired: DiagonItemKey | null =
+          explicitItem ||
+          deltaItem ||
+          detectAcquiredDiagonItem(playerInput || '', replyCombined, progression.inventory);
+        if (acquired) {
+          const itemLabel = DIAGON_SHOP_ITEMS.find((i) => i.key === acquired)?.label || acquired;
+          deltaParts.push(`已购入${itemLabel}`);
+          onUpdateProgression((prev) => {
+            if (prev.inventory[acquired]) return prev;
+            const nextInv = { ...prev.inventory, [acquired]: true };
+            if (hasAllDiagonItems(nextInv)) {
+              setUnlockToast('对角巷入学物品已全部买齐！可启程登上 9 月 1 日霍格沃茨特快');
+            } else {
+              setUnlockToast(`入学采购进度更新：已购入「${itemLabel}」`);
+            }
+            return { ...prev, inventory: nextInv };
+          });
+        }
+      }
+
+      // Stage 2: Boathouse unlocks Great Hall; Great Hall turn advances to Stage 3 (Campus Opens)
+      if (loc.id === 'boathouse' && progression.storyStage === 2 && !progression.boathouseCompleted) {
+        onUpdateProgression((prev) => ({ ...prev, boathouseCompleted: true }));
+        setUnlockToast('已抵达城堡码头！新地点「大礼堂」已解锁');
+      }
+      if (loc.id === 'great_hall' && action === 'turn' && progression.storyStage === 2) {
+        onUpdateProgression((prev) => ({
+          ...prev,
+          greatHallCompleted: true,
+          storyStage: 3,
+        }));
+        setUnlockToast('分院落定 · 9 月 2 日正式开学！霍格沃茨 6 处校园地点已解锁');
+      }
+
       const incomingTracks: ExploreTrack[] = [];
       if (action === 'turn' && playerInput) {
         incomingTracks.push({
