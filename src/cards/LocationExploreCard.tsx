@@ -165,7 +165,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
     }
   }, [memory.turns.length, loading]);
 
-  const callRoleplay = async (action: 'enter' | 'turn', playerInput?: string) => {
+  const callRoleplay = async (action: 'enter' | 'turn', playerInput?: string, explicitItem?: DiagonItemKey) => {
     setLoading(true);
     setErrorMsg(null);
 
@@ -420,7 +420,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
                         onClick={() => {
                           if (owned || loading) return;
                           deckAudio.playChime(560);
-                          void callRoleplay('turn', item.quickPrompt);
+                          void callRoleplay('turn', item.quickPrompt, item.key);
                         }}
                       >
                         <span className="hl-shop-chip__mark">{owned ? '✓' : '◇'}</span>

@@ -4860,3 +4860,26 @@ button {
   cursor: pointer;
   padding: 0 2px;
 }
+
+
+/* Ensure live DeepSeek narrative text stays clearly readable alongside the Diagon Alley checklist */
+.hl-explore-stage .hl-story-panel--theatrical,
+.hl-explore-stage .hl-story-panel--theatrical > .hl-notched__body {
+  max-height: min(40dvh, 360px);
+}
+
+.hl-explore-stage .hl-three-track-log {
+  min-height: 74px;
+  max-height: min(16dvh, 138px);
+}
+
+@media (max-width: 640px) {
+  .hl-explore-stage .hl-story-panel--theatrical,
+  .hl-explore-stage .hl-story-panel--theatrical > .hl-notched__body {
+    max-height: min(42dvh, 355px);
+  }
+  .hl-explore-stage .hl-three-track-log {
+    min-height: 68px;
+    max-height: min(14dvh, 118px);
+  }
+}
