@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0",
+  "deckId": "doki-deck-hogwarts",
+  "title": "霍格沃茨：异乡人卡组",
+  "subtitle": "DokiDeck 旗舰多机制串联卡组 Demo",
+  "ledgerKey": "doki_deck_hogwarts_v1",
+  "entityConservation": true,
+  "persistentAudio": true,
+  "prologue": {
+    "id": "sorting",
+    "title": "转学入学与分院仪式"
+  },
+  "cards": [
+    {
+      "id": "narrative",
+      "title": "城堡叙事与角色互动",
+      "archetype": "text-rpg-character-card"
+    },
+    {
+      "id": "potions",
+      "title": "地下魔药坩埚",
+      "archetype": "tactile-alchemy-mini-game"
+    },
+    {
+      "id": "duel",
+      "title": "黑魔法防御决斗场",
+      "archetype": "realtime-action-duel"
+    },
+    {
+      "id": "dorm",
+      "title": "学院宿舍与活点地图",
+      "archetype": "living-companion-map"
+    },
+    {
+      "id": "forest",
+      "title": "禁林秘境与古代机关盒",
+      "archetype": "exploration-rune-puzzle"
+    }
+  ]
+}
