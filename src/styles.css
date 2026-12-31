@@ -4542,3 +4542,102 @@ button {
     display: none;
   }
 }
+
+
+/* ==========================================================================
+   HIGH SCREEN-OCCUPANCY CHARACTER STAGE
+   Anchored to the bottom edge, behind the translucent dialogue card.
+   The SBS idle frames are 16:9 with wide transparent side margins, so the
+   media is sized by HEIGHT (width:auto) and the empty sides may spill past
+   the stage; the stage clips only horizontally-empty pixels.
+   ========================================================================== */
+
+.opening-npc-stage,
+.explore-npc-stage,
+.stage-portrait-anchor:not(.stage-portrait-anchor--sub) {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(92vw, 860px);
+  height: min(clamp(580px, 82dvh, 900px), calc(100dvh - var(--hud-h, 52px) - 6px));
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.opening-npc-stage .npc-stage,
+.explore-npc-stage .npc-stage,
+.stage-portrait-anchor:not(.stage-portrait-anchor--sub) .npc-stage {
+  overflow: hidden;
+  /* Only a gentle feather on the bottom 8%; the dialogue card overlaps the waist. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 92%, rgba(0, 0, 0, 0.55) 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 92%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+.opening-npc-stage .npc-stage__bust,
+.opening-npc-stage .npc-stage__canvas,
+.explore-npc-stage .npc-stage__bust,
+.explore-npc-stage .npc-stage__canvas,
+.stage-portrait-anchor:not(.stage-portrait-anchor--sub) .npc-stage__bust,
+.stage-portrait-anchor:not(.stage-portrait-anchor--sub) .npc-stage__canvas {
+  inset: auto;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+@media (max-width: 640px) {
+  .opening-npc-stage,
+  .explore-npc-stage,
+  .stage-portrait-anchor:not(.stage-portrait-anchor--sub) {
+    width: 100vw;
+    height: 76dvh;
+    max-height: none;
+  }
+}
+
+/* Exploration dialogue stays docked at the bottom so the face and shoulders stay clear. */
+.hl-explore-stage {
+  position: relative;
+  z-index: 10;
+  justify-content: flex-end;
+}
+
+.hl-explore-stage .hl-story-panel--theatrical {
+  position: relative;
+  z-index: 10;
+  max-height: 46dvh;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hl-explore-stage .hl-story-panel--theatrical > .hl-notched__body {
+  max-height: 46dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hl-explore-stage .hl-three-track-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 640px) {
+  .hl-explore-stage .hl-story-panel--theatrical,
+  .hl-explore-stage .hl-story-panel--theatrical > .hl-notched__body {
+    max-height: 48dvh;
+  }
+}

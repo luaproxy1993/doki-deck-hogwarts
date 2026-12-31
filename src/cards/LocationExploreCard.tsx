@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { EXPLORE_LOCATIONS } from '../data/locations';
 import { HOUSE_CARDS, StudentDossier } from '../deck/dossierStore';
 import { NotchedFrame } from '../components/ArcaneUi';
+import { NpcStage } from '../components/NpcStage';
+import { NPCS, NpcDef } from '../data/hogwartsLore';
 import { deckAudio } from '../deck/audio';
 
 export interface ExploreTrack {
@@ -34,6 +36,13 @@ interface LocationExploreCardProps {
   onBackToMap: () => void;
   onBackToHome: () => void;
 }
+
+/** Locations whose authentic NPC already has a transparent SBS idle loop. */
+const LOCATION_STAGE_NPC: Record<string, NpcDef> = {
+  great_hall: NPCS.mcgonagall,
+  hagrid_hut: NPCS.hagrid,
+  boathouse: NPCS.hagrid,
+};
 
 const EXPLORE_STORE_KEY = 'doki_deck_hogwarts_explore_v1';
 const STATS_STORE_KEY = 'doki_deck_hogwarts_explore_stats_v1';
@@ -81,6 +90,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
   onBackToHome,
 }) => {
   const loc = EXPLORE_LOCATIONS[locationId] || EXPLORE_LOCATIONS.hogsmeade;
+  const stageNpc = LOCATION_STAGE_NPC[loc.id] || null;
   const houseName = HOUSE_CARDS.find((h) => h.id === dossier.houseId)?.name || '拉文克劳';
 
   const [stats, setStats] = useState<ExploreStats>(() => loadStats(dossier));
@@ -249,6 +259,13 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
         />
         <div className="hl-bg-layer__scrim hl-bg-layer__scrim--scene" />
       </div>
+
+      {/* High screen-occupancy transparent idle portrait, behind the bottom dialogue panel */}
+      {stageNpc && (
+        <div className="explore-npc-stage" aria-hidden="true">
+          <NpcStage npc={stageNpc} />
+        </div>
+      )}
 
       {/* Location-Accurate Top HUD */}
       <header className="hl-topbar hl-topbar--scene">
