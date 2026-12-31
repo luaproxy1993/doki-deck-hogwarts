@@ -70,7 +70,16 @@ export const DossierCard: React.FC<DossierCardProps> = ({ initialDossier, onConf
     <div className="hl-page hl-dossier-page">
       {/* Subtle atmospheric backdrop */}
       <div className="hl-bg-layer" aria-hidden="true">
-        <img src="/assets/dossier_owl_art.webp" alt="" className="hl-bg-layer__art" />
+        <video
+          className="hl-bg-layer__art"
+          src="/assets/dossier_owl_loop.mp4"
+          poster="/assets/dossier_owl_art.webp"
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+        />
         <div className="hl-bg-layer__scrim" />
       </div>
 

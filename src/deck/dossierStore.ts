@@ -69,28 +69,60 @@ export interface StudentDossier {
   totalPool: number;
 }
 
+export type NarrativeTrackKind = 'scene' | 'action' | 'say';
+
+export interface NarrativeBlock {
+  kind: NarrativeTrackKind;
+  speaker?: string;
+  text: string;
+}
+
 export interface HomeStoryEntry {
   id: string;
-  speaker: string;
-  text: string;
+  chapterLabel?: string;
   tag?: string;
+  blocks: NarrativeBlock[];
 }
+
+export interface HomeActFlags {
+  fedOwl: boolean;
+  readLetter: boolean;
+  showedParents: boolean;
+  askedFinancialAid: boolean;
+  checkedSavings: boolean;
+  invitedHagridTea: boolean;
+}
+
+export type HomeVisualStage = 'kitchen' | 'doorway' | 'hagrid';
 
 export interface HomeActState {
   phase: 'dossier' | 'home' | 'castle';
   dossier: StudentDossier;
   homeDate: string;
   locationLabel: string;
-  beat: 0 | 1 | 2 | 3;
+  visualStage: HomeVisualStage;
+  beat: 0 | 1 | 2 | 3 | 4;
   letterRead: boolean;
   owlFed: boolean;
   budgetAsked: boolean;
+  flags: HomeActFlags;
   health: number;
   money: { galleons: number; sickles: number; knuts: number };
   entries: HomeStoryEntry[];
 }
 
-export const DOSSIER_STORAGE_KEY = 'doki_deck_hogwarts_dossier_v2';
+export const DOSSIER_STORAGE_KEY = 'doki_deck_hogwarts_dossier_v3';
+
+export function createDefaultFlags(): HomeActFlags {
+  return {
+    fedOwl: false,
+    readLetter: false,
+    showedParents: false,
+    askedFinancialAid: false,
+    checkedSavings: false,
+    invitedHagridTea: false,
+  };
+}
 
 export function createDefaultDossier(): StudentDossier {
   return {
@@ -132,18 +164,80 @@ export function calcRemainingPoints(d: StudentDossier): number {
 }
 
 export function createInitialHomeEntries(d: StudentDossier): HomeStoryEntry[] {
-  const bloodHint =
-    d.blood === '麻瓜出身'
-      ? '爸妈盯着信封上那枚暗红火漆看了半天，还以为是哪家私立寄宿学校的恶作剧。'
-      : d.blood === '纯血'
-        ? '家里早早就等着这天了，可真见那只棕褐猫头鹰落在窗台上，厨房里还是安静了一拍。'
-        : '妈妈端着红茶杯的手顿了顿，低声念出信封上那一排翡翠绿的字迹。';
+  const houseName = HOUSE_CARDS.find((h) => h.id === d.houseId)?.name || '拉文克劳';
+  const blocks: NarrativeBlock[] = [
+    {
+      kind: 'scene',
+      text: '七月下旬的清晨八点，伦敦郊外的阳光已经把厨房薄纱窗帘晒得发亮。炉灶上的锡壶发出细微的嗡鸣，两只碎花瓷杯里冒着薄薄的红茶热气。橡木餐桌中央摊着一封沉甸甸的淡黄羊皮纸信封，暗红火漆印在晨光下微微反光，信封正面用翡翠绿墨水写着你的名字。窗台上，那只送信来的棕褐猫头鹰正歪着脑袋，一双琥珀色圆眼直勾勾盯着桌角。',
+    },
+  ];
+
+  if (d.blood === '麻瓜出身') {
+    blocks.push(
+      {
+        kind: 'action',
+        text: '妈妈端着茶杯站在灶台边，眉心微微蹙着，像是怕那枚火漆印会自己跳起来；爸爸凑近信封又退开半步，拿眼镜腿轻轻敲了敲桌面。',
+      },
+      {
+        kind: 'say',
+        speaker: '爸爸',
+        text: '“连邮票都没贴，靠一只活生生的猫头鹰送到窗台……这要真是哪家寄宿学校的恶作剧，手笔未免也太大了点。”',
+      },
+      {
+        kind: 'say',
+        speaker: '妈妈',
+        text: `“别先急着下结论。信上连${d.name}的卧室朝向都写得分毫不差，先拆开看看里头到底写了什么吧。”`,
+      }
+    );
+  } else if (d.blood === '纯血') {
+    blocks.push(
+      {
+        kind: 'action',
+        text: '妈妈慢条斯理地替茶杯添了半勺奶，唇角藏着一丝早有预料的笑意；爸爸则伸手抚平羊皮纸微微卷起的边角，目光在暗红火漆上多停了两秒。',
+      },
+      {
+        kind: 'say',
+        speaker: '爸爸',
+        text: `“比我当年收到信还早了两天。等你进了霍格沃茨，分院帽八成会把你送去${houseName}——不过别有压力，先看看今年的书单添了什么新名目。”`,
+      },
+      {
+        kind: 'say',
+        speaker: '妈妈',
+        text: '“窗外那位邮差还在等呢，别让人家干晾着。”',
+      }
+    );
+  } else {
+    blocks.push(
+      {
+        kind: 'action',
+        text: '妈妈握着瓷杯靠在灶台边，眼底藏着一点熬夜后的疲倦，却还是忍不住往餐桌那头瞟了两眼；爸爸探过身子，顺着翡翠绿的字迹逐行看下去，喉结轻滚了一下。',
+      },
+      {
+        kind: 'say',
+        speaker: '妈妈',
+        text: `“昨天夜里我还在想，你的信是不是该到了。没想到天一亮，它就直接敲开了厨房的窗。”`,
+      },
+      {
+        kind: 'say',
+        speaker: '爸爸',
+        text: '“霍格沃茨……我听你妈提过很多回，真见着羊皮纸摆在自家饭桌上，还是觉得像在做梦。快拆开瞧瞧吧。”',
+      }
+    );
+  }
+
+  if (d.origin === '穿越者') {
+    blocks.push({
+      kind: 'action',
+      text: `指尖触到微凉粗糙的羊皮纸面时，你心里忽然一沉又一亮——1991 年 7 月 24 日，翡翠绿墨水，霍格沃茨录取通知书。那不是书页里的桥段，此刻就真实地摊在你触手可及的橡木桌上。`,
+    });
+  }
+
   return [
     {
       id: 'home_0',
-      speaker: '1991 年 7 月 24 日 · 厨房清晨',
-      text: `清晨八点的阳光斜照进厨房。厚实的羊皮纸信封就摊在橡木餐桌中央，${bloodHint}窗外那只棕褐猫头鹰正歪着脑袋打量你，显眼是在等回信。`,
-      tag: '第一幕 · 录取通知书',
+      chapterLabel: '1991 年 7 月 24 日 · 家中厨房',
+      tag: '第一幕 · 翡翠绿来信',
+      blocks,
     },
   ];
 }
@@ -155,10 +249,12 @@ export function createInitialHomeActState(): HomeActState {
     dossier,
     homeDate: '1991-07-24 · 08:00',
     locationLabel: '家中 · 厨房',
+    visualStage: 'kitchen',
     beat: 0,
     letterRead: false,
     owlFed: false,
     budgetAsked: false,
+    flags: createDefaultFlags(),
     health: 100,
     money: { galleons: 0, sickles: 0, knuts: 0 },
     entries: createInitialHomeEntries(dossier),
@@ -170,7 +266,14 @@ export function loadHomeActState(): HomeActState {
     const raw = localStorage.getItem(DOSSIER_STORAGE_KEY);
     if (!raw) return createInitialHomeActState();
     const parsed = JSON.parse(raw) as HomeActState;
-    if (!parsed || !parsed.dossier || !parsed.dossier.attrs) {
+    if (
+      !parsed ||
+      !parsed.dossier ||
+      !parsed.dossier.attrs ||
+      !parsed.flags ||
+      !Array.isArray(parsed.entries) ||
+      !parsed.entries[0]?.blocks
+    ) {
       return createInitialHomeActState();
     }
     return parsed;
