@@ -227,7 +227,7 @@ export const TitleCover: React.FC<TitleCoverProps> = ({
         </svg>
 
         <div className="cover-lockup">
-          <div className="cover-eyebrow">DOKIDECK · 1971</div>
+          <div className="cover-eyebrow">DOKIDECK · 1991</div>
           <h1 className="cover-title">霍格沃茨：异乡人</h1>
           <div className="cover-divider" aria-hidden="true">
             <span className="cover-divider__line" />
@@ -255,7 +255,7 @@ export const TitleCover: React.FC<TitleCoverProps> = ({
             onClick={() => triggerTransition(onStartNew)}
           >
             <span className="cover-menu-item__sigil">❖</span>
-            <span>{hasSave ? '重返 1971 · 拆开录取信' : '踏入 1971 · 拆开录取信'}</span>
+            <span>{hasSave ? '重返 1991 · 填写新生档案' : '踏入 1991 · 填写新生档案'}</span>
             <span className="cover-menu-item__sigil">❖</span>
           </button>
         </nav>

@@ -1,38 +1,94 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LedgerProvider, useLedger } from './deck/ledger';
 import { TitleCover } from './components/TitleCover';
+import { DossierCard } from './cards/DossierCard';
+import { HomeSceneCard } from './cards/HomeSceneCard';
 import { DeckHud } from './components/DeckHud';
-import { SortingCard } from './cards/SortingCard';
 import { NarrativeCard } from './cards/NarrativeCard';
 import { PotionsCard } from './cards/PotionsCard';
 import { DuelCard } from './cards/DuelCard';
 import { DormMapCard } from './cards/DormMapCard';
 import { ForestPuzzleCard } from './cards/ForestPuzzleCard';
 import { HOUSES } from './data/hogwartsLore';
+import {
+  HomeActState,
+  StudentDossier,
+  createInitialHomeActState,
+  createInitialHomeEntries,
+  loadHomeActState,
+  saveHomeActState,
+} from './deck/dossierStore';
 
 const DeckShell: React.FC = () => {
-  const { ledger, resetGame } = useLedger();
+  const { ledger, completeSorting, resetGame } = useLedger();
   const [coverDismissed, setCoverDismissed] = useState(false);
+  const [homeState, setHomeState] = useState<HomeActState>(() => loadHomeActState());
+
+  useEffect(() => {
+    saveHomeActState(homeState);
+  }, [homeState]);
+
+  const hasSavedStory = homeState.phase !== 'dossier';
   const house = HOUSES[ledger.player.houseId];
 
   if (!coverDismissed) {
     return (
       <TitleCover
-        hasSave={ledger.sorted}
-        savedHouseId={ledger.player.houseId}
+        hasSave={hasSavedStory}
+        savedHouseId={homeState.dossier.houseId}
         onContinue={() => setCoverDismissed(true)}
         onStartNew={() => {
-          if (ledger.sorted) {
-            resetGame();
-          }
+          const fresh = createInitialHomeActState();
+          setHomeState(fresh);
           setCoverDismissed(true);
         }}
       />
     );
   }
 
-  if (!ledger.sorted || ledger.activeCard === 'sorting') {
-    return <SortingCard />;
+  if (homeState.phase === 'dossier') {
+    return (
+      <DossierCard
+        initialDossier={homeState.dossier}
+        onConfirm={(dossier: StudentDossier) => {
+          completeSorting({
+            name: dossier.name,
+            originId: dossier.blood === '麻瓜出身' ? 'muggleborn' : dossier.blood === '纯血' ? 'pureblood' : 'halfblood',
+            wandId: 'holly_phoenix',
+            houseId: dossier.houseId,
+          });
+          setHomeState({
+            phase: 'home',
+            dossier,
+            homeDate: '1991-07-24 · 08:00',
+            locationLabel: '家中 · 厨房',
+            beat: 0,
+            letterRead: false,
+            owlFed: false,
+            budgetAsked: false,
+            health: 100,
+            money: { galleons: 0, sickles: 0, knuts: 0 },
+            entries: createInitialHomeEntries(dossier),
+          });
+        }}
+      />
+    );
+  }
+
+  if (homeState.phase === 'home') {
+    return (
+      <HomeSceneCard
+        state={homeState}
+        onUpdate={(updater) => setHomeState((prev) => updater(prev))}
+        onEnterCastleDeck={() => setHomeState((prev) => ({ ...prev, phase: 'castle' }))}
+        onResetAll={() => {
+          resetGame();
+          const fresh = createInitialHomeActState();
+          setHomeState(fresh);
+          setCoverDismissed(false);
+        }}
+      />
+    );
   }
 
   return (
