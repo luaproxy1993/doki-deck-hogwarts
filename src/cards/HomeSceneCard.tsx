@@ -12,11 +12,13 @@ import {
 } from '../deck/dossierStore';
 import { NotchedFrame, SacredGeometryBg, MarbleBar, HouseCrestSvg, ScrollGlyphSvg } from '../components/ArcaneUi';
 import { deckAudio } from '../deck/audio';
+import { HogwartsMap3D } from '../components/HogwartsMap3D';
+import { MapLocationDef } from '../lib/hogwartsMapBuilder';
 
 interface HomeSceneCardProps {
   state: HomeActState;
   onUpdate: (updater: (prev: HomeActState) => HomeActState) => void;
-  onEnterCastleDeck: () => void;
+  onEnterCastleDeck: (targetCard?: 'narrative' | 'potions' | 'duel' | 'dorm' | 'forest') => void;
   onResetAll: () => void;
 }
 
@@ -874,61 +876,17 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
           </section>
         )}
 
-        {/* TAB 4: MAP */}
+        {/* TAB 4: 3D HOGWARTS & GROUNDS INTERACTIVE MAP */}
         {tab === 'map' && (
-          <section className="hl-tab-scroll">
-            <div className="hl-section-head">
-              <div className="hl-eyebrow">WORLD MAP · BRITAIN 1991</div>
-              <h2 className="hl-section-title">魔法英国行迹图</h2>
-              <p className="hl-section-desc">从伦敦郊外家中启程，经破釜酒吧与对角巷，驶向苏格兰高地。</p>
-            </div>
-
-            <NotchedFrame className="hl-map-frame">
-              <svg viewBox="0 0 100 84" className="hl-map-svg" aria-hidden="true">
-                <polyline
-                  points="24,68 46,54 64,42 52,24 78,18"
-                  fill="none"
-                  stroke="rgba(201,169,110,0.45)"
-                  strokeWidth="0.55"
-                  strokeDasharray="1.8 1.5"
-                />
-                {MAP_NODES.map((n) => (
-                  <g key={n.id}>
-                    {n.active && (
-                      <circle cx={n.x} cy={n.y} r="4.6" fill="none" stroke="#e8d09c" strokeWidth="0.45" opacity="0.65" />
-                    )}
-                    <rect
-                      x={n.x - 1.6}
-                      y={n.y - 1.6}
-                      width="3.2"
-                      height="3.2"
-                      transform={`rotate(45 ${n.x} ${n.y})`}
-                      fill={n.active ? '#e8d09c' : '#111b24'}
-                      stroke="#c9a96e"
-                      strokeWidth="0.55"
-                    />
-                  </g>
-                ))}
-              </svg>
-              <div className="hl-map-list">
-                {MAP_NODES.map((n) => (
-                  <div key={n.id} className={n.active ? 'hl-map-node hl-map-node--active' : 'hl-map-node'}>
-                    <div>
-                      <strong>{n.name}</strong>
-                      <span>{n.desc}</span>
-                    </div>
-                    <em className="hl-map-node__status">{n.status}</em>
-                  </div>
-                ))}
-              </div>
-            </NotchedFrame>
-
-            <div className="hl-archive-footer-actions">
-              <NotchedFrame as="button" className="hl-cta-btn" onClick={onEnterCastleDeck} active>
-                <span>提前进入霍格沃茨城堡五卡组</span>
-              </NotchedFrame>
-            </div>
-          </section>
+          <HogwartsMap3D
+            onTravelToLocation={(loc: MapLocationDef) => {
+              onEnterCastleDeck(loc.deckCard || 'narrative');
+            }}
+            onReturnHome={() => {
+              deckAudio.playChime(500);
+              setTab('story');
+            }}
+          />
         )}
       </main>
 

@@ -21,7 +21,7 @@ import {
 } from './deck/dossierStore';
 
 const DeckShell: React.FC = () => {
-  const { ledger, completeSorting, resetGame } = useLedger();
+  const { ledger, completeSorting, resetGame, setActiveCard } = useLedger();
   const [coverDismissed, setCoverDismissed] = useState(false);
   const [homeState, setHomeState] = useState<HomeActState>(() => loadHomeActState());
 
@@ -83,7 +83,10 @@ const DeckShell: React.FC = () => {
       <HomeSceneCard
         state={homeState}
         onUpdate={(updater) => setHomeState((prev) => updater(prev))}
-        onEnterCastleDeck={() => setHomeState((prev) => ({ ...prev, phase: 'castle' }))}
+        onEnterCastleDeck={(targetCard) => {
+          if (targetCard) setActiveCard(targetCard);
+          setHomeState((prev) => ({ ...prev, phase: 'castle' }));
+        }}
         onResetAll={() => {
           resetGame();
           const fresh = createInitialHomeActState();
