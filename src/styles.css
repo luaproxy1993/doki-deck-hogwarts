@@ -4530,3 +4530,15 @@ button {
   background: rgba(168, 46, 46, 0.16);
   border-left: 2px solid #e06c64;
 }
+
+.hl-explore-page .hl-topbar__place,
+.hl-explore-page .hl-letter-chip {
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .hl-explore-page .hl-topbar__date,
+  .hl-explore-page .hl-topbar__loc .hl-diamond {
+    display: none;
+  }
+}
