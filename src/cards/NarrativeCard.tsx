@@ -10,6 +10,7 @@ import {
 } from '../data/hogwartsLore';
 import { NpcStage } from '../components/NpcStage';
 import { deckAudio } from '../deck/audio';
+import { useSceneryView } from '../lib/useSceneryView';
 
 interface StoryEntry {
   id: string;
@@ -249,8 +250,14 @@ export const NarrativeCard: React.FC = () => {
       ? latestEntry.text
       : dynamicNpcLine || `你步入${loc.name}（${loc.atmosphere}），烛火在石壁间静静摇曳。`;
 
+  const scenery = useSceneryView({ resetKey: locId });
+
   return (
-    <div className="narrative-screen">
+    <div
+      className={'narrative-screen scenery-root' + (scenery.uiHidden ? ' scenery-ui-hidden' : '')}
+      data-ui-hidden={scenery.uiHidden ? 'true' : 'false'}
+      {...scenery.sceneryHandlers}
+    >
       {/* Layer 0: Full-bleed illustrated scene backdrop */}
       <div className="stage-bg">
         <img src={loc.bg} alt={loc.name} className="stage-bg__img" />
@@ -269,7 +276,7 @@ export const NarrativeCard: React.FC = () => {
 
       {/* Subtle multi-NPC switcher (only shown if 2+ NPCs share this room) */}
       {npcsHere.length > 1 && (
-        <div className="npc-switcher-bar">
+        <div className="npc-switcher-bar" data-ui-interactive="true">
           {npcsHere.map((id) => {
             const n = NPCS[id];
             const active = featuredNpcId === id;
@@ -293,7 +300,7 @@ export const NarrativeCard: React.FC = () => {
 
       {/* Layer 2: Single refined dark-vellum dialogue sheet docked cleanly above the bottom dock */}
       <section className="dialogue-dock">
-        <div className="dialogue-sheet vellum-panel">
+        <div className="dialogue-sheet vellum-panel" data-ui-interactive="true">
           <div className="dialogue-sheet__top">
             <div className="sheet-speaker-tag">{activeSpeaker}</div>
             <div className="dialogue-sheet__tools">
@@ -357,6 +364,7 @@ export const NarrativeCard: React.FC = () => {
           )}
         </div>
       </section>
+      {scenery.overlay}
     </div>
   );
 };

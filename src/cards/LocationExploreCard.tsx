@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSceneryView } from '../lib/useSceneryView';
 import { EXPLORE_LOCATIONS } from '../data/locations';
 import { HOUSE_CARDS, StudentDossier } from '../deck/dossierStore';
 import { NotchedFrame } from '../components/ArcaneUi';
@@ -331,8 +332,14 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
     void callRoleplay('turn', trimmed);
   };
 
+  const scenery = useSceneryView({ resetKey: loc.id });
+
   return (
-    <div className="hl-page hl-explore-page">
+    <div
+      className={'hl-page hl-explore-page scenery-root' + (scenery.uiHidden ? ' scenery-ui-hidden' : '')}
+      data-ui-hidden={scenery.uiHidden ? 'true' : 'false'}
+      {...scenery.sceneryHandlers}
+    >
       {/* Full-Bleed Location-Specific PixVerse v6 Seamless Loop Backdrop */}
       <div className="hl-bg-layer" aria-hidden="true">
         <video
@@ -357,7 +364,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
       )}
 
       {/* Location-Accurate Top HUD */}
-      <header className="hl-topbar hl-topbar--scene">
+      <header className="hl-topbar hl-topbar--scene" data-ui-interactive="true">
         <div className="hl-topbar__loc">
           <span className="hl-topbar__place">{loc.name}</span>
           <span className="hl-diamond hl-diamond--sm" />
@@ -585,6 +592,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
           </NotchedFrame>
         </section>
       </main>
+      {scenery.overlay}
     </div>
   );
 };

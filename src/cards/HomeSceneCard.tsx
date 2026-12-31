@@ -13,6 +13,7 @@ import {
 import { NotchedFrame, SacredGeometryBg, MarbleBar, HouseCrestSvg, ScrollGlyphSvg } from '../components/ArcaneUi';
 import { deckAudio } from '../deck/audio';
 import { AudioToggleButton } from '../components/AudioToggleButton';
+import { useSceneryView } from '../lib/useSceneryView';
 import { HogwartsMap3D } from '../components/HogwartsMap3D';
 import { ProgressionState } from '../data/progression';
 
@@ -613,8 +614,18 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
     appendEntry({ chapterLabel: state.homeDate, tag: '自由行动', blocks });
   };
 
+  const scenery = useSceneryView({
+    enabled: tab === 'story',
+    resetKey: tab + ':' + state.visualStage + ':' + state.locationLabel,
+    blocked: letterOpen || chapterDoneModal,
+  });
+
   return (
-    <div className="hl-page hl-home-page">
+    <div
+      className={'hl-page hl-home-page scenery-root' + (scenery.uiHidden ? ' scenery-ui-hidden' : '')}
+      data-ui-hidden={scenery.uiHidden ? 'true' : 'false'}
+      {...scenery.sceneryHandlers}
+    >
       {/* Live Seamless PixVerse v6 Scene Loop Backdrop */}
       <div className="hl-bg-layer" aria-hidden="true">
         <video
@@ -639,7 +650,7 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
       </div>
 
       {/* Minimal Hairline Top Location & Date Bar */}
-      <header className="hl-topbar hl-topbar--scene">
+      <header className="hl-topbar hl-topbar--scene" data-ui-interactive="true">
         <div className="hl-topbar__loc">
           <span className="hl-topbar__place">{state.locationLabel}</span>
           <span className="hl-diamond hl-diamond--sm" />
@@ -911,7 +922,7 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
       </main>
 
       {/* Bottom 4-Tab Hairline Dock */}
-      <nav className="hl-dock" aria-label="主导航">
+      <nav className="hl-dock" aria-label="主导航" data-ui-interactive="true">
         {(
           [
             { id: 'story', label: '剧情', icon: '✦' },
@@ -1029,6 +1040,7 @@ export const HomeSceneCard: React.FC<HomeSceneCardProps> = ({
           </div>
         </div>
       )}
+      {scenery.overlay}
     </div>
   );
 };

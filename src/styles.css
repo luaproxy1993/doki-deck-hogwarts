@@ -4916,3 +4916,92 @@ button {
   color: rgba(185, 175, 158, 0.65);
   opacity: 0.82;
 }
+
+/* === Cinema view: hide dialogue and navigation to admire the scene === */
+.scenery-root .hl-story-panel,
+.scenery-root .hl-milestone-cta,
+.scenery-root .dialogue-dock {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+.scenery-root.scenery-ui-hidden .hl-story-panel,
+.scenery-root.scenery-ui-hidden .hl-milestone-cta,
+.scenery-root.scenery-ui-hidden .dialogue-dock {
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+.hl-topbar,
+.hl-dock,
+.deck-hud,
+.deck-dock,
+.npc-switcher-bar,
+.hl-unlock-toast,
+.hl-bg-layer__scrim,
+.stage-bg__vignette {
+  transition: opacity 0.28s ease;
+}
+.scenery-root.scenery-ui-hidden .hl-topbar,
+.scenery-root.scenery-ui-hidden .hl-dock,
+.scenery-root.scenery-ui-hidden .npc-switcher-bar,
+.scenery-root.scenery-ui-hidden .hl-unlock-toast,
+.scenery-root.scenery-ui-hidden .hl-bg-layer__scrim,
+.scenery-root.scenery-ui-hidden .stage-bg__vignette,
+.deck-app:has(.scenery-ui-hidden) .deck-hud,
+.deck-app:has(.scenery-ui-hidden) .deck-dock {
+  opacity: 0;
+  pointer-events: none;
+}
+.scenery-root.scenery-ui-hidden * {
+  cursor: default;
+}
+.scenery-root.scenery-ui-hidden .hl-story-panel *,
+.scenery-root.scenery-ui-hidden .dialogue-dock *,
+.scenery-root.scenery-ui-hidden .hl-topbar *,
+.scenery-root.scenery-ui-hidden .hl-dock * {
+  pointer-events: none !important;
+}
+.scenery-restore-catcher {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.scenery-restore-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border: 1px solid rgba(225, 204, 158, 0.22);
+  border-radius: 999px;
+  background: rgba(10, 14, 20, 0.38);
+  color: #f1e6cb;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  opacity: 0.58;
+  pointer-events: none;
+  user-select: none;
+  animation: scenery-hint-in 0.28s ease;
+}
+@keyframes scenery-hint-in {
+  from { opacity: 0; }
+  to { opacity: 0.58; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scenery-root .hl-story-panel,
+  .scenery-root .hl-milestone-cta,
+  .scenery-root .dialogue-dock,
+  .hl-topbar, .hl-dock, .deck-hud, .deck-dock,
+  .npc-switcher-bar, .hl-unlock-toast,
+  .hl-bg-layer__scrim, .stage-bg__vignette {
+    transition: none;
+  }
+}
