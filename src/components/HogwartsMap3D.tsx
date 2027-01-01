@@ -5,7 +5,11 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { buildHogwartsWorld, HOGWARTS_LOCATIONS, MapLocationDef } from '../lib/hogwartsMapBuilder';
+import {
+  createHogwartsLukeGkiWorld,
+  HOGWARTS_LOCATIONS,
+  MapLocationDef,
+} from '../lib/hogwartsLukeGkiWorld';
 import { NotchedFrame } from './ArcaneUi';
 import {
   ProgressionState,
@@ -40,13 +44,13 @@ interface FlightState {
 }
 
 const OVERVIEW_DESKTOP = {
-  pos: new THREE.Vector3(-15, 30, 50),
-  target: new THREE.Vector3(-1.0, 3.8, -0.5),
+  pos: new THREE.Vector3(34, 34, 42),
+  target: new THREE.Vector3(3.0, 6.5, 2.0),
 };
 
 const OVERVIEW_MOBILE = {
-  pos: new THREE.Vector3(-19, 37, 58),
-  target: new THREE.Vector3(-1.0, 3.5, -0.5),
+  pos: new THREE.Vector3(42, 42, 52),
+  target: new THREE.Vector3(3.0, 6.0, 2.0),
 };
 
 export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
@@ -66,10 +70,13 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [offMapHint, setOffMapHint] = useState<string | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [loadPct, setLoadPct] = useState(0);
+  const [modelReady, setModelReady] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const selectedLoc = HOGWARTS_LOCATIONS.find((l) => l.id === selectedId) || null;
 
-  const flyTo = (toPos: THREE.Vector3, toTarget: THREE.Vector3, arcLift = 4.5, duration = 1150) => {
+  const flyTo = (toPos: THREE.Vector3, toTarget: THREE.Vector3, arcLift = 4.2, duration = 1150) => {
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (!cam || !ctrl) return;
@@ -91,7 +98,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     flyTo(
       new THREE.Vector3(...loc.camPos),
       new THREE.Vector3(...loc.camTarget),
-      4.2,
+      3.8,
       1150
     );
   };
@@ -102,7 +109,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     setOffMapHint(null);
     const isMob = window.innerWidth < 640;
     const ov = isMob ? OVERVIEW_MOBILE : OVERVIEW_DESKTOP;
-    flyTo(ov.pos, ov.target, 5.5, 1100);
+    flyTo(ov.pos, ov.target, 5.0, 1100);
   };
 
   useEffect(() => {
@@ -128,7 +135,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -137,7 +144,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
 
-    const camera = new THREE.PerspectiveCamera(isMobileInit ? 45 : 38, width / height, 0.5, 240);
+    const camera = new THREE.PerspectiveCamera(isMobileInit ? 46 : 38, width / height, 0.5, 320);
     const ovInit = isMobileInit ? OVERVIEW_MOBILE : OVERVIEW_DESKTOP;
     camera.position.copy(ovInit.pos);
     cameraRef.current = camera;
@@ -150,36 +157,58 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     controls.panSpeed = 0.72;
     controls.rotateSpeed = 0.75;
     controls.zoomSpeed = 0.85;
-    controls.minDistance = 12;
-    controls.maxDistance = 68;
-    controls.minPolarAngle = 0.18;
-    controls.maxPolarAngle = Math.PI * 0.455;
+    controls.minDistance = 10;
+    controls.maxDistance = 86;
+    controls.minPolarAngle = 0.2;
+    controls.maxPolarAngle = Math.PI * 0.445;
     controls.update();
     controlsRef.current = controls;
 
-    // Cancel camera flight immediately if user drags/zooms manually
     const onControlStart = () => {
       flightRef.current = null;
     };
     controls.addEventListener('start', onControlStart);
 
-    const world = buildHogwartsWorld(renderer);
+    const world = createHogwartsLukeGkiWorld(renderer, {
+      onProgress: (pct) => setLoadPct(pct),
+      onLoaded: (stats) => {
+        setModelReady(true);
+        (window as unknown as Record<string, unknown>).__HOGWARTS_MAP_STATS__ = {
+          ...stats,
+          getRenderInfo: () => ({
+            calls: renderer.info.render.calls,
+            triangles: renderer.info.render.triangles,
+            geometries: renderer.info.memory.geometries,
+            textures: renderer.info.memory.textures,
+          }),
+          setCamera: (pos: [number, number, number], target: [number, number, number]) => {
+            flightRef.current = null;
+            camera.position.set(...pos);
+            controls.target.set(...target);
+            controls.update();
+          },
+        };
+      },
+      onError: () => setLoadError(true),
+    });
 
-    // Post-processing stack: MSAA HalfFloat target -> RenderPass -> UnrealBloomPass -> OutputPass
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rt = new THREE.WebGLRenderTarget(Math.max(1, Math.floor(width * dpr)), Math.max(1, Math.floor(height * dpr)), {
-      type: THREE.HalfFloatType,
+    // MSAA EffectComposer with subtle twilight bloom
+    const rt = new THREE.WebGLRenderTarget(width, height, {
       samples: 4,
+      type: THREE.HalfFloatType,
     });
     const composer = new EffectComposer(renderer, rt);
-    composer.setPixelRatio(dpr);
-    composer.setSize(width, height);
     composer.addPass(new RenderPass(world.scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.4, 0.55, 0.76);
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(width, height),
+      0.28,
+      0.48,
+      0.86
+    );
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
 
-    // Raycaster for direct 3D landmark click/tap (ignoring orbit drags > 6px)
+    // Raycast clicks on 3D landmark gems (only when user clicks without dragging)
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
     let downX = 0;
@@ -191,20 +220,18 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (dist > 6) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(world.scene.children, true);
-      for (const h of hits) {
-        const locId = h.object.userData?.locationId as string | undefined;
+      const hits = raycaster.intersectObjects(world.hitTargets, false);
+      if (hits.length > 0) {
+        const locId = hits[0].object.userData?.locationId as string | undefined;
         if (locId) {
           const found = HOGWARTS_LOCATIONS.find((l) => l.id === locId);
-          if (found) {
-            selectLocation(found);
-          }
-          break;
+          if (found) selectLocation(found);
         }
       }
     };
@@ -216,7 +243,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
-      camera.fov = w < 640 ? 45 : 38;
+      camera.fov = w < 640 ? 46 : 38;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       composer.setSize(w, h);
@@ -224,7 +251,6 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
     };
     window.addEventListener('resize', handleResize);
 
-    // Pre-allocated projection vectors (zero GC per frame)
     const projVec = new THREE.Vector3();
     const clock = new THREE.Clock();
     let rafId = 0;
@@ -234,7 +260,6 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
-      // Smooth arced camera flight
       const fl = flightRef.current;
       if (fl) {
         const rawT = Math.min(1, (performance.now() - fl.startTime) / fl.duration);
@@ -249,7 +274,6 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
       world.update(elapsed, dt);
       composer.render();
 
-      // Project all 10 fine-gold diamond beacons from 3D world coords to crisp screen coords
       const w = container.clientWidth;
       const h = container.clientHeight;
       for (const loc of HOGWARTS_LOCATIONS) {
@@ -302,6 +326,24 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
       {/* 3D WebGL Canvas Mount */}
       <div ref={mountRef} className="hl-map3d-canvas" />
 
+      {/* Clean GLB Streaming Progress Overlay */}
+      {!modelReady && !loadError && (
+        <div className="hl-map3d-loading" role="status" aria-live="polite">
+          <div className="hl-map3d-loading__box">
+            <span className="hl-diamond hl-diamond--sm" />
+            <span>正在载入霍格沃茨与周边高地 3D 模型{loadPct > 0 ? ` · ${loadPct}%` : '…'}</span>
+          </div>
+        </div>
+      )}
+
+      {loadError && (
+        <div className="hl-map3d-loading" role="alert">
+          <div className="hl-map3d-loading__box">
+            <span>3D 地图模型加载失败，请刷新重试。</span>
+          </div>
+        </div>
+      )}
+
       {/* Top Floating Compass Bar */}
       <div className="hl-map3d-hud-top">
         <div className="hl-map3d-compass-pills">
@@ -350,7 +392,7 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
         </div>
       )}
 
-      {/* 10 Projected Fine-Gold Diamond Location Beacons */}
+      {/* 12 Projected Fine-Gold Diamond Location Beacons */}
       <div className="hl-map3d-beacons" aria-label="霍格沃茨3D地标">
         {HOGWARTS_LOCATIONS.map((loc) => {
           const isActive = selectedId === loc.id;
@@ -485,6 +527,19 @@ export const HogwartsMap3D: React.FC<HogwartsMap3DProps> = ({
           </NotchedFrame>
         </div>
       )}
+
+      {/* Subtle CC-BY-NC-SA 4.0 Attribution */}
+      <div className="hl-map3d-credit">
+        3D Map:{' '}
+        <a
+          href="https://sketchfab.com/3d-models/hogwarts-grounds-hogsmeade-harry-potter-books-b112f6e9f05c4230bb14078372432d3e"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          LukeGki
+        </a>{' '}
+        (CC BY-NC-SA 4.0)
+      </div>
     </div>
   );
 };
