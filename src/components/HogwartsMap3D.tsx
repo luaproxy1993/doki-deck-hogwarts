@@ -44,8 +44,8 @@ interface FlightState {
 }
 
 const OVERVIEW_DESKTOP = {
-  pos: new THREE.Vector3(34, 34, 42),
-  target: new THREE.Vector3(3.0, 6.5, 2.0),
+  pos: new THREE.Vector3(27, 26, 35),
+  target: new THREE.Vector3(2.2, 7.6, 3.8),
 };
 
 const OVERVIEW_MOBILE = {
