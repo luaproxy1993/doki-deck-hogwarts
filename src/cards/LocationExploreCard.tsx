@@ -11,7 +11,9 @@ import {
   ProgressionState,
   STAGE3_LOCATIONS,
   STAGE_META,
-  detectAcquiredDiagonItem,
+  StoryStage,
+  detectAcquiredDiagonItems,
+  detectDiagonDepartIntent,
   hasAllDiagonItems,
 } from '../data/progression';
 import { deckAudio } from '../deck/audio';
@@ -178,6 +180,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [playerText, setPlayerText] = useState('');
   const [unlockToast, setUnlockToast] = useState<string | null>(null);
+  const [canQuickDepart, setCanQuickDepart] = useState(false);
   const logRef = useRef<HTMLDivElement | null>(null);
   const enterRequestedRef = useRef<string | null>(null);
 
@@ -270,31 +273,48 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
         }));
       }
 
-      // Diagon Alley Year-1 checklist acquisition (explicit quick-buy, DeepSeek stateDelta, or keyword fallback)
+      // Diagon Alley Year-1 checklist acquisition (supports multi-item acquisition, explicit quick-buy, API delta, and robust intent fallback)
       if (loc.id === 'diagon_alley' && action === 'turn') {
         const replyCombined = ((data.tracks || []) as { text?: string }[]).map((t) => t.text || '').join(' ');
-        const rawAcq = delta.acquiredItem;
-        const deltaItem: DiagonItemKey | null =
-          rawAcq === 'wand' || rawAcq === 'textbooks' || rawAcq === 'robes' ? rawAcq : null;
-        const acquired: DiagonItemKey | null =
-          explicitItem ||
-          deltaItem ||
-          detectAcquiredDiagonItem(playerInput || '', replyCombined, progression.inventory);
-        if (acquired) {
-          const itemLabel = DIAGON_SHOP_ITEMS.find((i) => i.key === acquired)?.label || acquired;
-          deltaParts.push(`已购入${itemLabel}`);
+        const acqSet = new Set<DiagonItemKey>();
+        if (explicitItem) acqSet.add(explicitItem);
+        if (Array.isArray(delta.acquiredItems)) {
+          for (const k of delta.acquiredItems) {
+            if (k === 'wand' || k === 'textbooks' || k === 'robes') acqSet.add(k);
+          }
+        }
+        if (delta.acquiredItem === 'wand' || delta.acquiredItem === 'textbooks' || delta.acquiredItem === 'robes') {
+          acqSet.add(delta.acquiredItem);
+        }
+        for (const k of detectAcquiredDiagonItems(playerInput || '', replyCombined, progression.inventory)) {
+          acqSet.add(k);
+        }
+        const newlyAcquired = Array.from(acqSet).filter((k) => !progression.inventory[k]);
+        if (newlyAcquired.length > 0) {
+          const labels = newlyAcquired.map((k) => DIAGON_SHOP_ITEMS.find((i) => i.key === k)?.label || k);
+          deltaParts.push(`已购入${labels.join('、')}`);
           deckAudio.playCoin();
           window.setTimeout(() => deckAudio.playMagicChime(), 180);
           onUpdateProgression((prev) => {
-            if (prev.inventory[acquired]) return prev;
-            const nextInv = { ...prev.inventory, [acquired]: true };
+            const nextInv = { ...prev.inventory };
+            let changed = false;
+            for (const k of newlyAcquired) {
+              if (!nextInv[k]) {
+                nextInv[k] = true;
+                changed = true;
+              }
+            }
+            if (!changed) return prev;
             if (hasAllDiagonItems(nextInv)) {
-              setUnlockToast('对角巷入学物品已全部买齐！可启程登上 9 月 1 日霍格沃茨特快');
+              setUnlockToast('对角巷入学物品已全部买齐（3/3）！点击下方金色按钮搭乘霍格沃茨特快前往黑湖船屋');
             } else {
-              setUnlockToast(`入学采购进度更新：已购入「${itemLabel}」`);
+              setUnlockToast(`入学采购进度更新：已购入「${labels.join('、')}」`);
             }
             return { ...prev, inventory: nextInv };
           });
+        }
+        if (delta.readyToDepart || detectDiagonDepartIntent(playerInput || '')) {
+          setCanQuickDepart(true);
         }
       }
 
@@ -365,8 +385,68 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
     void callRoleplay('enter');
   }, [loc.id]);
 
+  const diagonOwnedCount = DIAGON_SHOP_ITEMS.filter((i) => progression.inventory[i.key]).length;
+  const diagonComplete = hasAllDiagonItems(progression.inventory);
+
+  const handleDepartToBoathouse = () => {
+    deckAudio.playFanfare();
+    onUpdateProgression((prev) => ({
+      ...prev,
+      inventory: { wand: true, textbooks: true, robes: true },
+      storyStage: (prev.storyStage < 2 ? 2 : prev.storyStage) as StoryStage,
+    }));
+    onTravelToLocation('boathouse');
+  };
+
+  const handleQuickCompleteDiagon = () => {
+    if (loading || diagonComplete) return;
+    const missing = DIAGON_SHOP_ITEMS.filter((i) => !progression.inventory[i.key]);
+    if (missing.length === 0) return;
+    const labels = missing.map((m) => m.label).join('、');
+    deckAudio.playCoin();
+    window.setTimeout(() => deckAudio.playMagicChime(), 160);
+    onUpdateProgression((prev) => ({
+      ...prev,
+      inventory: { wand: true, textbooks: true, robes: true },
+    }));
+    setUnlockToast(`已配齐剩余物品（${labels}）！点击下方金色按钮搭乘霍格沃茨特快前往黑湖船屋`);
+    const summaryTurn: ExploreTurn = {
+      id: `t_quick_${Date.now()}`,
+      tracks: [
+        {
+          type: 'SCENE',
+          text: `海格拎着大包小包领着你在对角巷一路疾走，赶在夕阳落进砖墙前把${labels}全部置办妥当，打包塞进了崭新的魔法行李箱。`,
+        },
+        {
+          type: 'SAY',
+          speaker: '鲁伯·海格',
+          text: '“齐活儿！魔杖、课本、法袍一样不落——走吧，9 月 1 日的霍格沃茨特快可不等人，咱们直奔国王十字车站九又四分之三站台！”',
+        },
+      ],
+      deltaNote: `已购入${labels}`,
+    };
+    setMemory((prev) => {
+      const updated: LocationMemory = {
+        npc: {
+          name: '鲁伯·海格',
+          title: '钥匙保管员 · 对角巷向导',
+          mood: '爽快',
+          portraitId: 'hagrid',
+        },
+        turns: [...prev.turns, summaryTurn].slice(-14),
+        choices: ['采购完毕，随海格前往国王十字车站登车'],
+      };
+      saveLocationMemory(loc.id, updated);
+      return updated;
+    });
+  };
+
   const handleChoice = (choiceText: string) => {
     if (loading) return;
+    if (loc.id === 'diagon_alley' && diagonComplete && progression.storyStage < 2 && detectDiagonDepartIntent(choiceText)) {
+      handleDepartToBoathouse();
+      return;
+    }
     deckAudio.playChime(540);
     void callRoleplay('turn', choiceText);
   };
@@ -376,6 +456,10 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
     const trimmed = playerText.trim();
     if (!trimmed || loading) return;
     setPlayerText('');
+    if (loc.id === 'diagon_alley' && diagonComplete && progression.storyStage < 2 && detectDiagonDepartIntent(trimmed)) {
+      handleDepartToBoathouse();
+      return;
+    }
     deckAudio.playChime(580);
     void callRoleplay('turn', trimmed);
   };
@@ -461,36 +545,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
         <section className="hl-story-stage hl-explore-stage">
           <div className="hl-story-spacer" />
 
-          {/* Stage 1 -> Stage 2 Milestone Banner: All 3 Diagon Alley Items Acquired */}
-          {loc.id === 'diagon_alley' && hasAllDiagonItems(progression.inventory) && progression.storyStage < 2 && (
-            <button
-              type="button"
-              className="hl-milestone-cta"
-              onClick={() => {
-                deckAudio.playFanfare();
-                onUpdateProgression((prev) => ({ ...prev, storyStage: 2 }));
-                onTravelToLocation('boathouse');
-              }}
-            >
-              <span className="hl-diamond hl-diamond--sm" />
-              <span>采购齐备 · 9 月 1 日登上霍格沃茨特快，渡过黑湖 →</span>
-            </button>
-          )}
 
-          {/* Stage 2 Boathouse -> Great Hall Milestone Banner */}
-          {loc.id === 'boathouse' && progression.storyStage === 2 && progression.boathouseCompleted && (
-            <button
-              type="button"
-              className="hl-milestone-cta"
-              onClick={() => {
-                deckAudio.playFanfare();
-                onTravelToLocation('great_hall');
-              }}
-            >
-              <span className="hl-diamond hl-diamond--sm" />
-              <span>沿提灯石阶步入大礼堂 · 参加分院仪式 →</span>
-            </button>
-          )}
 
           <NotchedFrame className="hl-story-panel hl-story-panel--theatrical" active>
             <div className="hl-story-panel__head">
@@ -507,7 +562,7 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
             {/* Diagon Alley Year-1 Shopping Checklist Bar */}
             {loc.id === 'diagon_alley' && (
               <div className="hl-diagon-checklist" aria-label="一年级入学采购清单">
-                <span className="hl-diagon-checklist__label">入学采购清单</span>
+                <span className="hl-diagon-checklist__label">入学采购 ({diagonOwnedCount}/3)</span>
                 <div className="hl-diagon-checklist__items">
                   {DIAGON_SHOP_ITEMS.map((item) => {
                     const owned = progression.inventory[item.key];
@@ -530,6 +585,28 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
                       </button>
                     );
                   })}
+                  {!diagonComplete && (
+                    <button
+                      type="button"
+                      disabled={loading}
+                      className="hl-shop-chip hl-shop-chip--shortcut"
+                      title="一次性买齐剩余未购置的入学物品"
+                      onClick={handleQuickCompleteDiagon}
+                    >
+                      <span>一键配齐剩余</span>
+                    </button>
+                  )}
+                  {!diagonComplete && progression.storyStage < 2 && (memory.turns.length >= 2 || canQuickDepart) && (
+                    <button
+                      type="button"
+                      disabled={loading}
+                      className="hl-shop-chip hl-shop-chip--depart"
+                      title="直接前往国王十字车站搭乘霍格沃茨特快"
+                      onClick={handleDepartToBoathouse}
+                    >
+                      <span>直接去车站 →</span>
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -606,37 +683,69 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
               )}
             </div>
 
-            {/* 3 Contextual Live DeepSeek Choices */}
-            {memory.choices.length > 0 && (
-              <div className="hl-choice-list">
-                {memory.choices.map((c, idx) => (
-                  <NotchedFrame
-                    key={idx}
-                    as="button"
-                    className="hl-choice-btn"
-                    onClick={() => handleChoice(c)}
-                  >
-                    <span className="hl-choice-btn__label">{c}</span>
-                    <span className="hl-choice-btn__tag">行动</span>
-                  </NotchedFrame>
-                ))}
-              </div>
-            )}
+            <div className="hl-explore-footer">
+              {/* Prominent Golden Departure CTA right above the input bar */}
+              {loc.id === 'diagon_alley' && diagonComplete && progression.storyStage < 2 && (
+                <button
+                  type="button"
+                  className="hl-explore-depart-cta"
+                  onClick={handleDepartToBoathouse}
+                >
+                  <span className="hl-diamond hl-diamond--sm" />
+                  <span>采购完毕 · 搭乘霍格沃茨特快前往黑湖船屋 →</span>
+                </button>
+              )}
 
-            {/* Freeform Chinese Player Input */}
-            <form className="hl-quill-row" onSubmit={handleSubmit}>
-              <input
-                type="text"
-                className="hl-quill-input"
-                value={playerText}
-                onChange={(e) => setPlayerText(e.target.value)}
-                disabled={loading}
-                placeholder={`在${loc.name}输入你想说的话或行动……`}
-              />
-              <button type="submit" className="hl-quill-send" disabled={loading || !playerText.trim()}>
-                {loading ? '…' : '发送'}
-              </button>
-            </form>
+              {loc.id === 'boathouse' && progression.storyStage === 2 && progression.boathouseCompleted && (
+                <button
+                  type="button"
+                  className="hl-explore-depart-cta"
+                  onClick={() => {
+                    deckAudio.playFanfare();
+                    onTravelToLocation('great_hall');
+                  }}
+                >
+                  <span className="hl-diamond hl-diamond--sm" />
+                  <span>沿提灯石阶步入大礼堂 · 参加分院仪式 →</span>
+                </button>
+              )}
+
+              {/* Contextual Live DeepSeek Choices (compact row on desktop) */}
+              {memory.choices.length > 0 && !(loc.id === 'diagon_alley' && diagonComplete && progression.storyStage < 2) && (
+                <div className="hl-choice-list">
+                  {memory.choices.map((c, idx) => (
+                    <NotchedFrame
+                      key={idx}
+                      as="button"
+                      className="hl-choice-btn"
+                      onClick={() => handleChoice(c)}
+                    >
+                      <span className="hl-choice-btn__label">{c}</span>
+                      <span className="hl-choice-btn__tag">行动</span>
+                    </NotchedFrame>
+                  ))}
+                </div>
+              )}
+
+              {/* Always-Pinned Freeform Chinese Player Input */}
+              <form className="hl-quill-row" onSubmit={handleSubmit}>
+                <input
+                  type="text"
+                  className="hl-quill-input"
+                  value={playerText}
+                  onChange={(e) => setPlayerText(e.target.value)}
+                  disabled={loading}
+                  placeholder={
+                    loc.id === 'diagon_alley'
+                      ? '输入你想说的话或行动（如：买齐魔杖、课本和法袍，准备去车站）……'
+                      : `在${loc.name}输入你想说的话或行动……`
+                  }
+                />
+                <button type="submit" className="hl-quill-send" disabled={loading || !playerText.trim()}>
+                  {loading ? '…' : '发送'}
+                </button>
+              </form>
+            </div>
           </NotchedFrame>
         </section>
       </main>

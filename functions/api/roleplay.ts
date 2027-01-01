@@ -171,18 +171,27 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     locationId === 'diagon_alley'
       ? (() => {
           const missing: string[] = [];
-          if (!inv.wand) missing.push('魔杖(wand，奥利凡德魔杖店)');
-          if (!inv.textbooks) missing.push('课本(textbooks，丽痕书店)');
-          if (!inv.robes) missing.push('法袍(robes，摩金夫人长袍专卖店)');
+          const missingKeys: string[] = [];
+          if (!inv.wand) { missing.push('魔杖(wand，奥利凡德魔杖店)'); missingKeys.push('"wand"'); }
+          if (!inv.textbooks) { missing.push('课本(textbooks，丽痕书店)'); missingKeys.push('"textbooks"'); }
+          if (!inv.robes) { missing.push('法袍(robes，摩金夫人长袍专卖店)'); missingKeys.push('"robes"'); }
           if (missing.length === 0) {
-            return '【对角巷采购进度】：玩家已买齐魔杖、课本与法袍三件开学必需品！可自然祝福对方 9 月 1 日在国王十字车站九又四分之三站台一路顺风。';
+            return '【对角巷采购进度】：玩家已买齐魔杖、课本与法袍三件开学必需品！请干脆利落地结束对角巷行程，由海格招呼玩家前往国王十字车站九又四分之三站台搭乘霍格沃茨特快，并在 stateDelta.readyToDepart 返回 true。禁止拖泥带水闲聊。';
           }
-          return `【对角巷开学采购清单与群像切换铁律】：当前尚未购置：${missing.join('、')}。请根据玩家此刻正在前往或互动的店铺，严格切换最合理的在场回应人物，并在 npc.portraitId 中返回对应立绘键：
-  - 初次踏入对角巷、在主街漫步、路过古灵阁或在店铺之间切换 → 由「鲁伯·海格」（钥匙保管员 · 对角巷向导）回应，npc.portraitId = "hagrid"；
-  - 前往奥利凡德魔杖店 / 试选或购买魔杖(wand) → 由「盖瑞克·奥利凡德」（奥利凡德魔杖店店主）回应，npc.portraitId = "ollivander"；
-  - 前往丽痕书店 / 挑选或购买课本(textbooks) → 由「丽痕书店掌柜」（丽痕书店店主）回应，npc.portraitId = "none"；
-  - 前往摩金夫人长袍专卖店 / 量体或购买法袍(robes) → 由「摩金夫人」（摩金夫人长袍专卖店店主）回应，npc.portraitId = "none"；
-  严禁在丽痕书店或摩金夫人店里让奥利凡德出面回应！当玩家在本回合明确挑选/买下/拿到某一项时，务必在 stateDelta.acquiredItem 返回对应键（"wand" | "textbooks" | "robes"），否则返回 null。`;
+          return `【对角巷开学采购清单、推进节奏与群像切换铁律】：
+当前尚未购置：${missing.join('、')}（剩余键：${missingKeys.join(', ')}）。
+1. **严格推进、禁止原地兜圈讲废话**：
+   - 回复必须干脆利落，严禁反复寒暄、严禁把一次买东西拆成多轮试探或追问「还要不要再看看别的」。
+   - 只要玩家本回合提到去买/试/挑某件物品，**必须在这一回合内当场完成挑选、付款并交付给玩家**，立刻在 stateDelta.acquiredItems 数组中填入对应键（如 ["wand"]），并在 stateDelta.acquiredItem 中填入首项！
+   - 如果玩家说「一次买齐」「把剩下的都买完」或同时提及多件物品，直接在一回合内用蒙太奇节奏办齐所有提及/剩余项，在 stateDelta.acquiredItems 中返回全部对应键（如 ["wand","textbooks","robes"]），若全部买齐同时设 stateDelta.readyToDepart = true！
+   - 如果玩家表示想离开、直接去车站或去霍格沃茨，设 stateDelta.readyToDepart = true。
+2. **群像切换铁律（npc.portraitId）**：
+   - 初次踏入对角巷、主街漫步、路过古灵阁、一次性采买汇总或准备出发去车站 → 「鲁伯·海格」（钥匙保管员 · 对角巷向导），npc.portraitId = "hagrid"；
+   - 前往奥利凡德魔杖店 / 买魔杖(wand) → 「盖瑞克·奥利凡德」（奥利凡德魔杖店店主），npc.portraitId = "ollivander"；
+   - 前往丽痕书店 / 买课本(textbooks) → 「丽痕书店掌柜」（丽痕书店店主），npc.portraitId = "none"；
+   - 前往摩金夫人长袍专卖店 / 买法袍(robes) → 「摩金夫人」（摩金夫人长袍专卖店店主），npc.portraitId = "none"；
+   严禁在丽痕书店或摩金夫人店里让奥利凡德出面回应！
+3. **choices 必须导向推进**：3 个选项里必须优先直接给出购买尚未购置物品的明确行动；如果本回合买完后三件已齐，第一选项务必是「采购完毕，随海格前往国王十字车站登车」。`;
         })()
       : '';
 
@@ -204,7 +213,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     '     * ACTION：NPC 的细微肢体动作、眼神停顿、摆弄道具的剧场微动作（25-60字）。',
     '     * SAY：极其自然、地道、像真人开口说话的中文口语对白（严禁播报场景、严禁舞台指示腔、严禁结尾机械发问「你想做什么？」）。',
     '   - choices: 长度为 3 的中文行动选项数组（每条 10-22 字，贴合当前地点与刚才发生的事，有探索欲和分支差异）。',
-    '   - stateDelta: { "galleons": number (-7到+5, 通常0), "courage": number (-1到+2), "wisdom": number (-1到+2), "acquiredItem"?: "wand" | "textbooks" | "robes" | null }',
+    '   - stateDelta: { "galleons": number (-7到+5, 通常0), "courage": number (-1到+2), "wisdom": number (-1到+2), "acquiredItem"?: "wand" | "textbooks" | "robes" | null, "acquiredItems"?: ("wand" | "textbooks" | "robes")[], "readyToDepart"?: boolean }',
     '2. 全程使用简体中文，文风克制、英伦魔幻、细节丰富。',
   ].join('\n');
 
@@ -296,17 +305,25 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           Array.isArray(parsed.choices) && parsed.choices.length >= 2
             ? parsed.choices.slice(0, 3).map((c: unknown) => String(c))
             : ['仔细打量四周的细节', `向${canon.npcName}继续打听消息`, '准备动身去下一个地方'],
-        stateDelta: {
-          galleons: Number(parsed.stateDelta?.galleons) || 0,
-          courage: Number(parsed.stateDelta?.courage) || 0,
-          wisdom: Number(parsed.stateDelta?.wisdom) || 0,
-          acquiredItem:
-            parsed.stateDelta?.acquiredItem === 'wand' ||
-            parsed.stateDelta?.acquiredItem === 'textbooks' ||
-            parsed.stateDelta?.acquiredItem === 'robes'
-              ? parsed.stateDelta.acquiredItem
-              : null,
-        },
+        stateDelta: (() => {
+          const validKeys = new Set(['wand', 'textbooks', 'robes']);
+          const rawList = Array.isArray(parsed.stateDelta?.acquiredItems)
+            ? parsed.stateDelta.acquiredItems.filter((k: unknown): k is 'wand' | 'textbooks' | 'robes' => typeof k === 'string' && validKeys.has(k))
+            : [];
+          const single =
+            typeof parsed.stateDelta?.acquiredItem === 'string' && validKeys.has(parsed.stateDelta.acquiredItem)
+              ? (parsed.stateDelta.acquiredItem as 'wand' | 'textbooks' | 'robes')
+              : null;
+          if (single && !rawList.includes(single)) rawList.unshift(single);
+          return {
+            galleons: Number(parsed.stateDelta?.galleons) || 0,
+            courage: Number(parsed.stateDelta?.courage) || 0,
+            wisdom: Number(parsed.stateDelta?.wisdom) || 0,
+            acquiredItem: rawList[0] || null,
+            acquiredItems: rawList,
+            readyToDepart: Boolean(parsed.stateDelta?.readyToDepart),
+          };
+        })(),
       }),
       { status: 200, headers: CORS_HEADERS }
     );

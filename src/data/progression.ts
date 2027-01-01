@@ -187,26 +187,58 @@ export function getLocationLockReason(locId: string, prog: ProgressionState): st
 }
 
 /**
- * Fallback detector so confirmed Diagon Alley purchases always tick the checklist
- * even if DeepSeek omits stateDelta.acquiredItem on a turn.
+ * Robust multi-item detector so Diagon Alley purchases always tick the checklist
+ * whether triggered by quick-buy chips, story choices, or freeform player text.
  */
+export function detectAcquiredDiagonItems(
+  playerInput: string,
+  replyText: string,
+  inv: DiagonInventory
+): DiagonItemKey[] {
+  const found: DiagonItemKey[] = [];
+  const p = playerInput || '';
+  const r = replyText || '';
+  const combined = p + ' ' + r;
+
+  // Bulk purchase intent ("一次买齐", "全部买下", "剩下的都买", "买齐所有东西")
+  const bulkCue = /(一次|全部|全都|一起|把剩下|剩余|三件|所有).*(买|购|配齐|搞定|收齐|办齐)|买齐|配齐|收齐/;
+  if (bulkCue.test(p)) {
+    if (!inv.wand) found.push('wand');
+    if (!inv.textbooks) found.push('textbooks');
+    if (!inv.robes) found.push('robes');
+    if (found.length > 0) return found;
+  }
+
+  const buyCue = /买|购|收好|付|加隆|装进|递给|拿走|选定|挑中|归你|包好|试好|量好|定下|带走|拿到|到手|选|挑|试|去|逛|进|办/;
+  const hasCue = buyCue.test(combined);
+  if (!hasCue) return [];
+
+  const wandRe = /魔杖|奥利凡德|杖芯|冬青|紫杉|柳木|凤凰羽|独角兽毛/;
+  const bookRe = /课本|丽痕|书店|标准咒语|魔法史|药剂与药水|书单|教材|买书/;
+  const robeRe = /法袍|长袍|摩金夫人|工作袍|尖顶帽|制服|量体|量身/;
+
+  if (!inv.wand && (wandRe.test(p) || (wandRe.test(r) && /付|加隆|递给|包好|归你|选定|挑中|收好|带走/.test(r)))) {
+    found.push('wand');
+  }
+  if (!inv.textbooks && (bookRe.test(p) || (bookRe.test(r) && /付|加隆|递给|包好|装进|收好|带走|买齐/.test(r)))) {
+    found.push('textbooks');
+  }
+  if (!inv.robes && (robeRe.test(p) || (robeRe.test(r) && /付|加隆|递给|包好|量好|定下|收好|带走|改好/.test(r)))) {
+    found.push('robes');
+  }
+  return found;
+}
+
 export function detectAcquiredDiagonItem(
   playerInput: string,
   replyText: string,
   inv: DiagonInventory
 ): DiagonItemKey | null {
-  const combined = playerInput + ' ' + replyText;
-  const buyCue = /买|购|收好|付|加隆|装进|递给|拿走|选定|挑中|归你|包好|试好|量好|定下|带走|拿到|到手/;
-  if (!buyCue.test(combined)) return null;
+  return detectAcquiredDiagonItems(playerInput, replyText, inv)[0] || null;
+}
 
-  if (!inv.wand && /魔杖|奥利凡德|杖芯|冬青|紫杉|柳木|凤凰羽|独角兽毛/.test(playerInput)) {
-    return 'wand';
-  }
-  if (!inv.textbooks && /课本|丽痕|书店|标准咒语|魔法史|药剂与药水|书单/.test(playerInput)) {
-    return 'textbooks';
-  }
-  if (!inv.robes && /法袍|长袍|摩金夫人|工作袍|尖顶帽|制服|量体/.test(playerInput)) {
-    return 'robes';
-  }
-  return null;
+export function detectDiagonDepartIntent(playerInput: string): boolean {
+  return /离开对角巷|去车站|国王十字|九又四分之三|霍格沃茨特快|去霍格沃茨|去黑湖|前往船屋|出发吧|启程|直接走|跳过采购|不逛了|买齐了.*走/.test(
+    playerInput || ''
+  );
 }
