@@ -57,8 +57,8 @@ export const EXPLORE_LOCATIONS: Record<string, ExploreLocationMeta> = {
     videoLoop: '/assets/loc_boathouse_loop.mp4',
     npcName: '鲁伯·海格',
     npcTitle: '钥匙保管员与猎场看守',
-    npcBust: '/assets/bust_npc_6.webp',
-    npcIdleLoop: '/assets/idle_hagrid_illustrated_sbs.mp4',
+    npcBust: '/assets/bust_hagrid_v2.webp',
+    npcIdleLoop: '/assets/idle_hagrid_v2_sbs.mp4',
   },
   greenhouses: {
     id: 'greenhouses',
@@ -81,8 +81,8 @@ export const EXPLORE_LOCATIONS: Record<string, ExploreLocationMeta> = {
     videoLoop: '/assets/loc_hagrid_hut_loop.mp4',
     npcName: '鲁伯·海格',
     npcTitle: '猎场看守（与牙牙）',
-    npcBust: '/assets/bust_npc_6.webp',
-    npcIdleLoop: '/assets/idle_hagrid_illustrated_sbs.mp4',
+    npcBust: '/assets/bust_hagrid_v2.webp',
+    npcIdleLoop: '/assets/idle_hagrid_v2_sbs.mp4',
   },
   quidditch_pitch: {
     id: 'quidditch_pitch',
@@ -153,7 +153,7 @@ export const EXPLORE_LOCATIONS: Record<string, ExploreLocationMeta> = {
     videoLoop: '/assets/loc_diagon_alley_montage_loop.mp4',
     npcName: '鲁伯·海格',
     npcTitle: '钥匙保管员 · 对角巷向导',
-    npcBust: '/assets/bust_npc_6.webp',
-    npcIdleLoop: '/assets/idle_hagrid_illustrated_sbs.mp4',
+    npcBust: '/assets/bust_hagrid_v2.webp',
+    npcIdleLoop: '/assets/idle_hagrid_v2_sbs.mp4',
   },
 };
