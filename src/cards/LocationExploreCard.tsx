@@ -286,8 +286,10 @@ export const LocationExploreCard: React.FC<LocationExploreCardProps> = ({
         if (delta.acquiredItem === 'wand' || delta.acquiredItem === 'textbooks' || delta.acquiredItem === 'robes') {
           acqSet.add(delta.acquiredItem);
         }
-        for (const k of detectAcquiredDiagonItems(playerInput || '', replyCombined, progression.inventory)) {
-          acqSet.add(k);
+        if (!explicitItem) {
+          for (const k of detectAcquiredDiagonItems(playerInput || '', replyCombined, progression.inventory)) {
+            acqSet.add(k);
+          }
         }
         const newlyAcquired = Array.from(acqSet).filter((k) => !progression.inventory[k]);
         if (newlyAcquired.length > 0) {

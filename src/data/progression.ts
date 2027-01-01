@@ -224,7 +224,7 @@ export function detectAcquiredDiagonItems(
   if (!inv.textbooks && (bookRe.test(p) || (bookRe.test(r) && /付|加隆|递给|包好|装进|收好|带走|买齐/.test(r)))) {
     found.push('textbooks');
   }
-  if (!inv.robes && (robeRe.test(p) || (robeRe.test(r) && /付|加隆|递给|包好|量好|定下|收好|带走|改好/.test(r)))) {
+  if (!inv.robes && (robeRe.test(p) || (/摩金夫人|工作袍|量体|量身|三套.*袍/.test(r) && /付|加隆|递给|包好|量好|定下|收好|带走|改好/.test(r)))) {
     found.push('robes');
   }
   return found;
