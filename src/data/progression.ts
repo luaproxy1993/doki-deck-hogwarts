@@ -201,7 +201,8 @@ export function detectAcquiredDiagonItems(
   const combined = p + ' ' + r;
 
   // Bulk purchase intent ("一次买齐", "全部买下", "剩下的都买", "买齐所有东西")
-  const bulkCue = /(一次|全部|全都|一起|把剩下|剩余|三件|所有).*(买|购|配齐|搞定|收齐|办齐)|买齐|配齐|收齐/;
+  // Avoid matching single-item phrases like "买齐一年级课本"
+  const bulkCue = /(一次|全部|全都|一起|把剩下|剩余|三件|所有).{0,6}(买|购|配齐|搞定|收齐|办齐)|(买齐|配齐|收齐).{0,4}(所有|全部|三件|东西|物品|清单|剩余)/;
   if (bulkCue.test(p)) {
     if (!inv.wand) found.push('wand');
     if (!inv.textbooks) found.push('textbooks');
